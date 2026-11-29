@@ -182,3 +182,36 @@ with a message naming the option. Nothing is verified or written in either case.
 This matters because silently ignoring `--strict` would report a run as passing
 when the operator expected warnings to be fatal. `--quiet` prints only the final
 summary line; per-check details stay in the report.
+
+## Project root and path resolution
+
+Three things resolve separately, and conflating them is the usual cause of a run
+full of 404s:
+
+| What | Resolved against | Default |
+| --- | --- | --- |
+| The project root | `--root`, otherwise the current directory | `cwd` |
+| The config file | `--root`, unless `--config` is an absolute path | `<root>/lunik.config.json` |
+| A page `path` such as `/app/index.html` | the project root | — |
+
+A page `path` is **not** relative to the configuration file. Two consequences:
+
+- **Auditing another checkout.** Run from anywhere with an explicit root:
+
+  ```bash
+  node /path/to/lunik-ui-forge/tools/visual-verify.js --root /path/to/your-app
+  ```
+
+  The config, pages, `reports/` and `baselines/` all belong to `your-app`, so
+  nothing in the toolkit's own directory is touched.
+
+- **A config passed by path.** If `--config` points at a file that belongs to a
+  different project and `--root` is omitted, its pages would resolve against your
+  current directory. `--plan` detects exactly that: it marks each page whose file
+  is not under the root as `(missing)`, states the rule, and exits `2` without
+  launching a browser or writing a report.
+
+`--plan` therefore checks that every locally served page file exists before any
+capture is spent. A page with a `url` is never checked against the filesystem, and
+a directory path is valid when it contains an `index.html`, matching the static
+server.

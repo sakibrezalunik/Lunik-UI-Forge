@@ -70,9 +70,16 @@ Return shapes:
 ## Tests
 
 ```bash
-node --test "tests/unit/**/*.test.js"      # fast, no browser
-node --test "tests/browser/**/*.test.js"   # real browser, about a minute
+npm test                # unit; one test runs a real verification, so it needs Chromium
+npm run test:browser    # real browser, about a minute
+npm run test:all        # both; what CI runs
 ```
+
+All three go through `tests/run.js`, which discovers the files and passes
+explicit paths to `node --test`. Do not put a quoted glob in a script: `node
+--test` only understands globs from Node 21 onward, and the project supports
+Node 20.11. Adding a `*.test.js` file under `tests/unit/` or `tests/browser/`
+is enough for it to be picked up.
 
 Browser tests spawn the actual CLIs, so they cover exit codes and report output
 that unit tests cannot. If you add a browser test file, clean up only your own

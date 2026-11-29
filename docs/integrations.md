@@ -26,30 +26,42 @@ Claude Code was not installed where this repository was built. The layout
 follows the documented `SKILL.md` convention, but you should confirm it on your
 machine rather than assume it works.
 
-## CI (GitHub Actions example)
+## CI (GitHub Actions)
 
-The exit codes make the tool CI-friendly without extra parsing:
+`.github/workflows/ci.yml` is the maintained workflow. It runs on pushes and pull
+requests targeting `main`:
 
-```yaml
-- uses: actions/checkout@v4
-- uses: actions/setup-node@v4
-  with:
-    node-version: 22
-- run: npm ci
-- run: npx playwright install --with-deps chromium
-- run: node tools/visual-verify.js --quiet
-```
+| Job | What it does |
+| --- | --- |
+| `unit` | `npm ci` then `npm test`, on Node 20.11.0 (the declared minimum) and 22.x |
+| `browser` | installs Playwright's Chromium with `--with-deps`, runs `npm run test:browser`, verifies both example applications with `tests/ci.config.json`, then re-runs `--plan` on the shipped default |
+
+The two configurations do different jobs:
+
+- **`lunik.config.json`** is the shipped default. Visual comparison is enabled,
+  so a fresh checkout reports six failures for want of an approved baseline.
+  That is the designed first run, not a CI candidate.
+- **`tests/ci.config.json`** is identical except `checks.visual.enabled: false`.
+  Every other check keeps its severity, so console, network, overflow, accessible
+  names, labels, contrast, links, expected elements and interactions are all
+  still enforced. Verification reports `54 passed, 6 skipped` and exits `0`.
+  `tests/unit/ci-config.test.js` fails if the two configurations drift apart.
+
+CI never creates or approves a baseline. Pointing a workflow at the default
+config would make every build red by design — which is why the safe config
+exists rather than a relaxed set of checks.
 
 Notes:
 
 - Do not commit baselines generated on a developer's machine and compare them on
   a Linux runner unless you accept font-rendering differences. Either generate
   baselines inside the same container image, or keep the visual check at
-  `warning` severity there.
+  `warning` severity there. A baseline approved on a different browser build is
+  reported `inconclusive`, not compared.
 - `--strict` turns warnings into failures. Use it only if you have reviewed
   every warning currently reported.
 - Upload `reports/` as an artifact when a run fails; the screenshots and diffs
-  are the useful part.
+  are the useful part. The workflow does this with `if: failure()`.
 
 ## Verifying an app you are already running
 

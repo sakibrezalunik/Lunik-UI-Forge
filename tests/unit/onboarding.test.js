@@ -84,6 +84,10 @@ test('--plan suppresses baseline guidance when visual checks are disabled in a d
   await rm(TMP, { recursive: true, force: true });
   const root = path.join(TMP, 'disabled-default');
   await mkdir(root, { recursive: true });
+  // The page path is served from `--root`, so the fixture must live inside it.
+  // (It previously pointed at the project's fixtures while claiming a different
+  // root, which `--plan` now reports as a missing page — correctly.)
+  await writeFile(path.join(root, 'index.html'), '<!doctype html><h1>Demo</h1>\n');
   await writeFile(
     path.join(root, 'lunik.config.json'),
     `${JSON.stringify(
@@ -92,7 +96,7 @@ test('--plan suppresses baseline guidance when visual checks are disabled in a d
         reportsDir: 'tests/.tmp-onboarding/disabled-default/reports',
         baselinesDir: 'tests/.tmp-onboarding/disabled-default/baselines',
         checks: { visual: { enabled: false } },
-        pages: [{ id: 'demo', path: '/tests/fixtures/pass/index.html' }],
+        pages: [{ id: 'demo', path: '/index.html' }],
       },
       null,
       2,

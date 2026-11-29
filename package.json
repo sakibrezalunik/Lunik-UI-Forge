@@ -39,9 +39,9 @@
   "scripts": {
     "verify": "node tools/visual-verify.js",
     "verify:strict": "node tools/visual-verify.js --strict",
-    "test": "node --test \"tests/unit/**/*.test.js\"",
-    "test:browser": "node --test \"tests/browser/**/*.test.js\"",
-    "test:all": "node --test \"tests/**/*.test.js\"",
+    "test": "node tests/run.js unit",
+    "test:browser": "node tests/run.js browser",
+    "test:all": "node tests/run.js all",
     "approve-baseline": "node tools/approve-baseline.js",
     "serve": "node tools/serve.js"
   },

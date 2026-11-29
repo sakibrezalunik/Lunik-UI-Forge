@@ -278,7 +278,7 @@ node tools/serve.js --port 4173
 | --- | --- |
 | `npm run verify` | `node tools/visual-verify.js` |
 | `npm run verify:strict` | `node tools/visual-verify.js --strict` |
-| `npm test` | Unit tests, no browser required |
+| `npm test` | Unit tests; one drives a real verification, so it needs Chromium |
 | `npm run test:browser` | Browser/integration tests |
 | `npm run test:all` | Both suites |
 | `npm run approve-baseline` | `node tools/approve-baseline.js` (still needs its arguments) |
@@ -393,6 +393,7 @@ to the browser build that produced it. The honest first-run state is the point.
 ## Project structure
 
 ```text
+.github/                 CI workflow
 assets/                  branding, screenshots, editable diagram sources
 baselines/               approved screenshots + manifest (empty until you approve)
 docs/                    getting started, configuration, verification, architecture…
@@ -412,13 +413,34 @@ npm run test:browser
 npm run test:all
 ```
 
-`npm test` runs the unit suite without a browser; `npm run test:browser` runs the
-integration suite in Chromium; `npm run test:all` runs both.
+`npm test` runs the unit suite; one of its tests drives a real verification, so
+it needs Chromium as well. `npm run test:browser` runs the integration suite in
+Chromium; `npm run test:all` runs both.
 
-At version 0.1.0 the suite is **135 unit tests and 90 browser tests (225
+At version 0.1.0 the suite is **147 unit tests and 91 browser tests (238
 total), all passing**. The browser suite includes fixtures that must fail, the
 example dashboards’ interaction coverage, and the full baseline-approval safety
 model.
+
+Both scripts go through `tests/run.js`, which discovers the files and passes
+explicit paths to `node --test`. That keeps `npm test` working on the declared
+minimum Node.js 20.11, where `node --test` has no glob support, and keeps it
+identical on Windows and Linux.
+
+### Continuous integration
+
+`.github/workflows/ci.yml` runs the unit suite on Node 20.11.0 and 22.x, then the
+browser suite and both example applications on Linux.
+
+CI uses `tests/ci.config.json`: the default configuration with only the visual
+check disabled, because no baselines are shipped and a pixel comparison on a
+fresh checkout can only report “no approved baseline”. Every other check stays
+enabled at its project severity, and no baseline is created or approved. A test
+fails if that configuration drifts from `lunik.config.json`.
+
+There is no status badge yet. A badge is only meaningful once the workflow has
+run on GitHub, so it is added after the first confirmed run rather than in
+advance.
 
 ## Known limitations
 

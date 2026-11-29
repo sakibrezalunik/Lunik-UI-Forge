@@ -216,12 +216,20 @@ clean up only your own files under `tests/.tmp-test/`.
 
 ## `node --test tests/unit` says "Cannot find module"
 
-Node 24 treats positional `--test` arguments as file paths or globs, not
-directories. Use a glob, as the npm scripts do:
+Node 21 and later treat positional `--test` arguments as globs, so a bare
+directory is executed as a file. Node 20 treats them as literal paths, which is
+why a quoted glob fails there instead. Neither form is portable.
+
+Pass explicit files, which every supported version accepts:
 
 ```bash
-node --test "tests/unit/**/*.test.js"
+npm test                 # or: node tests/run.js unit
+npm run test:browser     # or: node tests/run.js browser
 ```
+
+`tests/run.js` discovers the `*.test.js` files itself and passes them to
+`node --test`, so one command works on Windows and Linux as well as on the
+declared minimum Node.js version.
 
 ## Port already in use when running `npm run serve`
 

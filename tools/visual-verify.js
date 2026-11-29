@@ -18,7 +18,7 @@
  * This script NEVER writes to the baselines directory. Approval is a separate,
  * deliberate action (tools/approve-baseline.js).
  */
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -108,8 +108,7 @@ async function main() {
   const toolVersion = await readToolVersion();
 
   if (flagBool(flags, 'plan')) {
-    printPlan({ root, config, configPath, pages, viewports, toolVersion });
-    return EXIT.OK;
+    return printPlan({ root, config, configPath, pages, viewports, toolVersion });
   }
 
   const startedAt = new Date().toISOString();
@@ -192,6 +191,11 @@ function printPlan({ root, config, configPath, pages, viewports, toolVersion }) 
     .filter(([, check]) => check.severity === 'warning')
     .map(([name]) => name);
   const pairs = pages.length * viewports.length;
+  // A `url` page is fetched from its own origin, so its `path` is irrelevant and
+  // must never be reported missing.
+  const missingPages = pages.filter(
+    (page) => !page.url && page.path && !pageFileExists(root, page.path),
+  );
 
   let baselinesPresent = 0;
   if (visualEnabled) {
@@ -221,7 +225,10 @@ function printPlan({ root, config, configPath, pages, viewports, toolVersion }) 
         : ''),
     '',
     `Pages (${pages.length}):`,
-    ...pages.map((page) => `  - ${page.id}  ${page.url ?? page.path}`),
+    ...pages.map((page) => {
+      const missing = missingPages.includes(page) ? '  (missing)' : '';
+      return `  - ${page.id}  ${page.url ?? page.path}${missing}`;
+    }),
     `Viewports (${viewports.length}):`,
     ...viewports.map((viewport) => `  - ${viewport.name}  ${viewport.width}x${viewport.height}`),
     '',
@@ -247,26 +254,71 @@ function printPlan({ root, config, configPath, pages, viewports, toolVersion }) 
     );
   }
 
-  lines.push('', 'Run the verification:', `  node tools/visual-verify.js${suffix}`, '');
+  // With a missing page file there is nothing to verify, so the plan stops here
+  // instead of printing a command that would fail after launching a browser.
+  if (missingPages.length === 0) {
+    lines.push('', 'Run the verification:', `  node tools/visual-verify.js${suffix}`, '');
 
-  if (visualEnabled && baselinesPresent < pairs) {
-    const [firstPage] = pages;
-    const [firstViewport] = viewports;
-    lines.push(
-      'Then read the report and approve a baseline (the dry run writes nothing):',
-      `  ${reportsRel}/latest.md`,
-      `  node tools/approve-baseline.js${suffix} --page ${firstPage.id} --viewport ${firstViewport.name}`,
-    );
-  } else {
-    lines.push('Then read the report:', `  ${reportsRel}/latest.md`);
-    if (!visualEnabled) {
+    if (visualEnabled && baselinesPresent < pairs) {
+      const [firstPage] = pages;
+      const [firstViewport] = viewports;
       lines.push(
-        `Screenshots for review: ${reportsRel}/<run-id>/screenshots/<page>/<viewport>.png`,
+        'Then read the report and approve a baseline (the dry run writes nothing):',
+        `  ${reportsRel}/latest.md`,
+        `  node tools/approve-baseline.js${suffix} --page ${firstPage.id} --viewport ${firstViewport.name}`,
       );
+    } else {
+      lines.push('Then read the report:', `  ${reportsRel}/latest.md`);
+      if (!visualEnabled) {
+        lines.push(
+          `Screenshots for review: ${reportsRel}/<run-id>/screenshots/<page>/<viewport>.png`,
+        );
+      }
     }
   }
 
   process.stdout.write(`${lines.join('\n')}\n`);
+
+  if (missingPages.length === 0) return EXIT.OK;
+
+  const noun = missingPages.length === 1 ? 'page file is' : 'page files are';
+  process.stderr.write(
+    `Configuration error: ${missingPages.length} configured ${noun} missing from the project root.\n` +
+      missingPages
+        .map(
+          (page) =>
+            `  - ${page.id}: ${page.path} → ${displayPath(path.join(root, page.path))} (not found)\n`,
+        )
+        .join('') +
+      'A page "path" is served relative to the project root, not relative to the configuration file.\n' +
+      'If this configuration belongs to a different checkout, pass --root <that directory>.\n' +
+      'Nothing was verified and no report was written.\n',
+  );
+  return EXIT.USAGE;
+}
+
+/**
+ * True when a configured local page path would be served successfully from
+ * `root`. Mirrors the static server: a directory is valid when it contains an
+ * `index.html`.
+ *
+ * This is what keeps a config from another checkout from silently resolving
+ * against the current working directory: the mismatch is reported by `--plan`
+ * instead of surfacing later as six mysterious 404s.
+ *
+ * @param {string} root absolute project root
+ * @param {string} pagePath configured path, starting with "/"
+ */
+function pageFileExists(root, pagePath) {
+  const target = path.join(root, pagePath);
+  try {
+    const info = statSync(target);
+    if (info.isFile()) return true;
+    if (info.isDirectory()) return existsSync(path.join(target, 'index.html'));
+    return false;
+  } catch {
+    return false;
+  }
 }
 
 function printSummary(report, written, root, quiet, configPath) {
@@ -296,9 +348,18 @@ function printSummary(report, written, root, quiet, configPath) {
   }
 
   const { summary, run } = report;
+  // A fresh checkout fails every visual check because no human has approved a
+  // baseline. Naming that on the verdict line keeps "expected first run" and
+  // "the interface regressed" from looking identical at a glance. The exit code
+  // stays 1, and a single real failure removes the qualifier entirely.
+  const firstRunCount = missingBaselineFailures(report);
+  const firstRunNote =
+    firstRunCount > 0
+      ? ` (first run: ${firstRunCount} visual ${firstRunCount === 1 ? 'check awaits' : 'checks await'} an approved baseline)`
+      : '';
   process.stdout.write(
     `${line}\n` +
-      `${run.status.toUpperCase()}  ` +
+      `${run.status.toUpperCase()}${firstRunNote}  ` +
       `${summary.pass} passed · ${summary.fail} failed · ${summary.warning} warnings · ` +
       `${summary.inconclusive} inconclusive · ${summary.skipped} skipped\n` +
       `Report: ${relative}\n` +
@@ -310,6 +371,24 @@ function printSummary(report, written, root, quiet, configPath) {
 }
 
 /**
+ * Number of failures when *every* failure is a missing baseline, otherwise 0.
+ *
+ * One genuine failure disables the first-run framing entirely, so the hint can
+ * never be used to excuse a regression as "expected on a fresh checkout".
+ *
+ * @param {object} report built report
+ * @returns {number}
+ */
+function missingBaselineFailures(report) {
+  const failures = report.results.filter((result) => result.status === STATUS.FAIL);
+  if (failures.length === 0) return 0;
+  const missing = failures.filter(
+    (result) => result.check === 'visual' && result.message.startsWith('No approved baseline'),
+  );
+  return missing.length === failures.length ? missing.length : 0;
+}
+
+/**
  * A fresh checkout fails every visual check because no human has approved a
  * baseline yet. Saying so at the point of failure avoids the two common
  * misreadings — "the install is broken" and "I must edit baselines by hand".
@@ -317,16 +396,13 @@ function printSummary(report, written, root, quiet, configPath) {
  * excuse a real regression.
  */
 function printFirstRunHint(report, root, configPath, reportRel) {
-  const failures = report.results.filter((result) => result.status === STATUS.FAIL);
-  const missing = failures.filter(
-    (result) => result.check === 'visual' && result.message.startsWith('No approved baseline'),
-  );
-  if (missing.length === 0 || missing.length !== failures.length) return;
+  const count = missingBaselineFailures(report);
+  if (count === 0) return;
 
-  const noun = missing.length === 1 ? 'check has' : 'checks have';
+  const noun = count === 1 ? 'check has' : 'checks have';
   const suffix = invocationFlags(root, configPath);
   process.stdout.write(
-    `\nFirst run: ${missing.length} visual ${noun} no approved baseline.\n` +
+    `\nFirst run: ${count} visual ${noun} no approved baseline.\n` +
       'That is expected on a fresh checkout — a baseline is a claim that a human must make.\n' +
       `The exact approval commands are in ${reportRel}. Preview the workflow without running it:\n` +
       `  node tools/visual-verify.js${suffix} --plan\n`,

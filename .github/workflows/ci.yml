@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    name: Unit tests (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # 20.11.0 is the version declared in package.json engines. It is tested
+        # explicitly so the declared minimum is proven rather than assumed —
+        # `node --test` glob support only arrived in Node 21, which is why the
+        # test scripts go through tests/run.js instead of a quoted glob.
+        node: ['20.11.0', '22.x']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      # The unit suite is not browser-free: tests/unit/onboarding.test.js proves
+      # the fresh-checkout first-run message by running a real verification, and
+      # that launches Chromium. Without the browser it exits 3 (environment
+      # error) instead of the expected 1, which is only visible on a machine
+      # that has never downloaded Playwright's browsers.
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+
+  browser:
+    name: Browser tests and example verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: npm
+      - run: npm ci
+      # The browser suite launches Playwright's bundled Chromium directly.
+      - run: npx playwright install --with-deps chromium
+
+      - name: Browser and integration tests
+        run: npm run test:browser
+
+      # Verification, not pixel comparison. tests/ci.config.json is identical to
+      # lunik.config.json except that checks.visual is disabled: no approved
+      # baselines ship with this repository, so a fresh CI checkout can only
+      # report "no approved baseline" for the six page/viewport combinations.
+      # All nine other checks stay enabled at their project severity, and the
+      # human approval workflow is untouched.
+      - name: Verify the example applications
+        run: |
+          node tools/visual-verify.js --plan --config tests/ci.config.json
+          node tools/visual-verify.js --quiet --config tests/ci.config.json
+
+      # Guards the shipped default: the plan must still describe two pages, six
+      # page/viewport combinations and zero approved baselines, and it must not
+      # write anything. If the examples or the config drift, this fails here.
+      - name: Confirm the default configuration is intact
+        run: node tools/visual-verify.js --plan
+
+      - name: Upload verification reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-reports
+          path: reports/
+          if-no-files-found: ignore
+          retention-days: 7

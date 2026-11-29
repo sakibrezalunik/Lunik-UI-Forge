@@ -1,0 +1,8 @@
+# Entry points are executed directly by `node`, and after a global install by
+# their own shebang. A CRLF shebang becomes `#!/usr/bin/env node\r`, which Unix
+# resolves as a missing `node\r` executable, so these files must stay LF.
+# This is scoped to the three executables: the rest of the repository keeps its
+# existing line endings.
+/tools/visual-verify.js text eol=lf
+/tools/approve-baseline.js text eol=lf
+/tools/serve.js text eol=lf

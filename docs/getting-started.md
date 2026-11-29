@@ -9,7 +9,7 @@ does not repeat their tables.
 
 | Requirement | Version | Notes |
 | --- | --- | --- |
-| Node.js | ≥ 20.11 | Developed and verified on Node 24.21.0 |
+| Node.js | ≥ 20.11 | Verified locally on Node 24.21.0; CI also runs the declared minimum, 20.11.0 |
 | npm | any recent | Used only to install dependencies |
 | A Chromium-based browser | any current | Playwright's Chromium, or a local Chrome/Edge via `channel` |
 
@@ -68,10 +68,14 @@ failures are the visual check: two pages × three viewports have no approved
 baseline. Nothing is broken, and no other check should fail.
 
 ```
-FAIL  54 passed · 6 failed · 0 warnings · 0 inconclusive · 0 skipped
+FAIL (first run: 6 visual checks await an approved baseline)  54 passed · 6 failed · 0 warnings · 0 inconclusive · 0 skipped
 Report: reports/<run-id>/report.md
 Machine-readable: reports/latest.json
 ```
+
+The qualifier on the verdict line appears only when *every* failure is a missing
+baseline; one real failure removes it. The exit code stays `1` in both cases, so
+CI and scripts can never mistake an unapproved baseline for a pass.
 
 If you see a failure from a different check, fix that first — it is a real
 finding, not first-run setup. The run also prints a short "First run" hint that
@@ -231,7 +235,7 @@ checked and it is fine" in a script or CI job.
 ## Run the tests
 
 ```bash
-npm test            # unit tests, no browser needed (about a minute)
+npm test            # unit tests; one needs Chromium (about a minute)
 npm run test:browser # integration tests in a real browser (about a minute)
 npm run test:all
 ```
