@@ -53,7 +53,11 @@ test('the shipped config resolves its examples from an external working director
   const result = runFrom(cwd, ['--plan', '--root', PROJECT, '--config', 'lunik.config.json']);
 
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.stdout, /Project root : .*Lunik UI Forge/);
+  // The printed root is the real directory, whatever the checkout is called.
+  assert.ok(
+    result.stdout.includes(`Project root : ${PROJECT}`),
+    `the plan must name the actual project root:\n${result.stdout}`,
+  );
   assert.match(result.stdout, /saas-dashboard\s+\/examples\/saas-dashboard\/index\.html\s*$/m);
   assert.doesNotMatch(result.stdout, /\(missing\)/);
   // The printed commands must still work outside the project directory.

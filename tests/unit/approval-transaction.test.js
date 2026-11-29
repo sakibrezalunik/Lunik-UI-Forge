@@ -13,7 +13,7 @@
  */
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { chmod, mkdir, readFile, readdir, rm, stat, unlink, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rm, stat, unlink, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
@@ -359,14 +359,16 @@ test('a rollback that cannot complete keeps the journal and reports the exact st
   const beforeBase = await sha(baselinePath(root));
   const beforeManifest = await readFile(manifestPath(root), 'utf8');
 
-  // A read-only manifest makes the manifest write fail; the injected rollback
-  // fault then makes recovery of it fail too, which is the worst case.
-  await chmod(manifestPath(root), 0o444);
+  // Two injected failures: the manifest write, and then the rollback that
+  // should have undone the replaced baseline. A read-only manifest cannot
+  // produce the first one portably — renaming over a read-only file fails on
+  // Windows but succeeds on POSIX, where only the directory's mode matters —
+  // so the seam fails the stage directly and this measures the same worst
+  // case on every platform.
   const hashB = await dryHash(root, 'test-page', RUN_B);
   const failed = run(root, 'test-page', ['--run', RUN_B, '--approve-hash', hashB, '--confirm'], {
-    LUNIK_APPROVAL_FAULT: 'during-rollback',
+    LUNIK_APPROVAL_FAULT: 'before-manifest-write,during-rollback',
   });
-  await chmod(manifestPath(root), 0o666);
 
   assert.equal(failed.status, 3, failed.stdout + failed.stderr);
   assert.match(failed.stderr, /Manual recovery is required/);

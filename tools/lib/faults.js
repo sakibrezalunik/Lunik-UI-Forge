@@ -10,6 +10,9 @@
  *
  *   LUNIK_APPROVAL_FAULT=<stage>          throw a classified error at <stage>
  *   LUNIK_APPROVAL_FAULT=<stage>:crash    exit(70) at <stage>, simulating a kill
+ *   LUNIK_APPROVAL_FAULT=<a>,<b>          throw at each listed stage, so a
+ *                                         failure and its failed recovery can
+ *                                         be exercised together
  *
  * Stages: staging, after-journal, after-archive, after-baseline-replace,
  * before-manifest-write, during-rollback, before-journal-cleanup.
@@ -24,8 +27,8 @@ export const FAULT_ENV = 'LUNIK_APPROVAL_FAULT';
 export function faultPoint(stage) {
   const spec = process.env[FAULT_ENV];
   if (!spec) return;
-  const [target, mode = 'throw'] = spec.split(':');
-  if (target !== stage) return;
+  const [targets, mode = 'throw'] = spec.split(':');
+  if (!targets.split(',').some((target) => target.trim() === stage)) return;
 
   if (mode === 'crash') {
     // Exit without unwinding: simulates the process being killed between two
