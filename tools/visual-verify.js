@@ -11,6 +11,8 @@
  *   --strict              treat warnings as failures
  *   --quiet               only print the final summary
  *   --plan                explain the run and output locations; no browser, no writes
+ *   --report <formats>    html (default), junit, sarif, all, none (repeatable)
+ *   --out <dir>           write the extra report formats here instead of the run directory
  *   --help                show this text
  *
  * Exit codes: 0 pass · 1 failure · 2 usage/config error · 3 environment failure.
@@ -32,6 +34,7 @@ import {
 import { ConfigError, loadConfig, selectPages, selectViewports } from './lib/config.js';
 import { EnvironmentError } from './lib/errors.js';
 import { buildReport, makeRunId, writeReport } from './lib/report.js';
+import { FORMATS, parseFormats, writeReportFormats } from './lib/reporters/index.js';
 import { runVerification } from './lib/runner.js';
 import { EXIT, STATUS, exitCodeFor, summarize } from './lib/severity.js';
 import { readJsonIfExists, toPosix } from './lib/fs-utils.js';
@@ -39,8 +42,19 @@ import { displayPath, invocationFlags } from './lib/invocation.js';
 
 const TOOL_NAME = 'lunik-ui-forge';
 
-const KNOWN_FLAGS = ['config', 'root', 'page', 'viewport', 'strict', 'quiet', 'plan', 'help'];
-const VALUE_FLAGS = ['config', 'root', 'page', 'viewport'];
+const KNOWN_FLAGS = [
+  'config',
+  'root',
+  'page',
+  'viewport',
+  'strict',
+  'quiet',
+  'plan',
+  'report',
+  'out',
+  'help',
+];
+const VALUE_FLAGS = ['config', 'root', 'page', 'viewport', 'report', 'out'];
 
 const HELP = `Lunik UI Forge — browser verification
 
@@ -55,6 +69,10 @@ Options:
   --quiet             Only print the final summary
   --plan              Explain what will run, where output goes, and the next
                       command. Launches no browser and writes nothing.
+  --report <formats>  Comma-separated or repeatable: html (default), junit,
+                      sarif, all, none. Written into the run directory.
+  --out <dir>         Write the --report formats here instead. Existing files
+                      with the same names are replaced; nothing is deleted.
   --help              Show this help
 
 Exit codes:
@@ -98,6 +116,28 @@ async function main() {
     );
   }
 
+  // Report formats are validated before anything runs: a typo such as
+  // `--report jsunit` must not become a silent omission of the file CI expects.
+  const { formats, unknown: unknownFormats } = parseFormats(flagList(flags, 'report'));
+  if (unknownFormats.length > 0) {
+    throw new ConfigError(
+      `Unknown report format(s): ${unknownFormats.join(', ')}.`,
+      [
+        `Supported formats: ${FORMATS.join(', ')}, all, none.`,
+        'Nothing was verified and no report was written.',
+      ],
+    );
+  }
+
+  const outFlag = flagString(flags, 'out');
+  const outDir = outFlag ? path.resolve(process.cwd(), outFlag) : null;
+  if (outDir && formats.length === 0) {
+    throw new ConfigError('--out was given but --report none disables every format.', [
+      'Drop --report none, or drop --out.',
+      'Nothing was verified and no report was written.',
+    ]);
+  }
+
   const root = path.resolve(flagString(flags, 'root', process.cwd()));
   const quiet = flagBool(flags, 'quiet');
   const strict = flagBool(flags, 'strict');
@@ -108,7 +148,7 @@ async function main() {
   const toolVersion = await readToolVersion();
 
   if (flagBool(flags, 'plan')) {
-    return printPlan({ root, config, configPath, pages, viewports, toolVersion });
+    return printPlan({ root, config, configPath, pages, viewports, toolVersion, formats, outDir });
   }
 
   const startedAt = new Date().toISOString();
@@ -175,11 +215,21 @@ async function main() {
 
   const written = await writeReport(report, { reportsDir: reportsRoot, runId });
 
-  printSummary(report, written, root, quiet, configPath);
+  const extraReports = await writeReportFormats(report, {
+    formats,
+    root,
+    reportsDir: reportsRoot,
+    runId,
+    projectName: path.basename(root),
+    outDir,
+    baselinesDir: path.join(root, config.baselinesDir),
+  });
+
+  printSummary(report, written, root, quiet, configPath, extraReports);
   return exitCode;
 }
 
-function printPlan({ root, config, configPath, pages, viewports, toolVersion }) {
+function printPlan({ root, config, configPath, pages, viewports, toolVersion, formats, outDir }) {
   const suffix = invocationFlags(root, configPath);
   const reportsRel = toPosix(path.relative(root, path.join(root, config.reportsDir))) || '.';
   const baselinesRel = toPosix(path.relative(root, path.join(root, config.baselinesDir))) || '.';
@@ -232,8 +282,10 @@ function printPlan({ root, config, configPath, pages, viewports, toolVersion }) 
     `Viewports (${viewports.length}):`,
     ...viewports.map((viewport) => `  - ${viewport.name}  ${viewport.width}x${viewport.height}`),
     '',
-    `Reports     : ${reportsRel}/ (latest.md and latest.json; one new run directory per verification)`,
+    `Reports     : ${reportsRel}/ (latest.md, latest.json and latest.html; one new run directory per verification)`,
     `Screenshots : ${reportsRel}/<run-id>/screenshots/<page>/<viewport>.png`,
+    `Extra formats: ${formats.length > 0 ? formats.join(', ') : 'none'}` +
+      (outDir ? ` -> ${displayPath(outDir)}/` : ` -> ${reportsRel}/<run-id>/`),
     visualEnabled
       ? `Baselines   : ${baselinesRel}/ (${baselinesPresent} of ${pairs} baseline image(s) present)`
       : `Baselines   : ${baselinesRel}/ (not used; visual comparison is disabled)`,
@@ -321,7 +373,7 @@ function pageFileExists(root, pagePath) {
   }
 }
 
-function printSummary(report, written, root, quiet, configPath) {
+function printSummary(report, written, root, quiet, configPath, extraReports = null) {
   const relative = path.relative(root, written.markdown).split(path.sep).join('/');
   const line = '─'.repeat(52);
 
@@ -364,10 +416,22 @@ function printSummary(report, written, root, quiet, configPath) {
       `${summary.inconclusive} inconclusive · ${summary.skipped} skipped\n` +
       `Report: ${relative}\n` +
       `Machine-readable: ${path.relative(root, written.latestJson).split(path.sep).join('/')}\n` +
-      `Duration: ${run.durationMs} ms\n`,
+      `Duration: ${run.durationMs} ms\n` +
+      renderExtraReports(extraReports),
   );
 
   if (!quiet) printFirstRunHint(report, root, configPath, relative);
+}
+
+/** One line per extra report format, using paths relative to the project root. */
+function renderExtraReports(extra) {
+  if (!extra || !Array.isArray(extra.written) || extra.written.length === 0) return '';
+  const lines = ['Extra reports:'];
+  for (const entry of extra.written) {
+    lines.push(`  ${entry.format.padEnd(5)} ${entry.relative}`);
+  }
+  if (extra.latestHtml) lines.push(`  latest html ${extra.latestHtml}`);
+  return `${lines.join('\n')}\n`;
 }
 
 /**
