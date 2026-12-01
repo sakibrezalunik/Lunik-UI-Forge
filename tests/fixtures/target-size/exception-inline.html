@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Target size — inline exception</title>
+    <style>
+      body { margin: 0; padding: 16px; font: 16px/1.6 system-ui, sans-serif; max-width: 40ch; }
+      p { margin: 0; }
+      a { color: #1d4ed8; }
+    </style>
+  </head>
+  <body>
+    <!-- An inline link inside a sentence is the exception 2.5.8 names
+         explicitly. It must not be reported even though its box is ~19px high. -->
+    <p>
+      By continuing you accept the
+      <a href="#terms">terms of service</a>
+      and confirm you have read the privacy notice.
+    </p>
+  </body>
+</html>

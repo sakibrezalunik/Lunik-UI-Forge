@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Target size — nested controls</title>
+    <style>
+      body { margin: 0; padding: 16px; font: 16px system-ui, sans-serif; }
+      .outer { display: block; width: 64px; height: 64px; padding: 8px; background: #eaf0fe; color: #111827; }
+      .inner { display: block; width: 20px; height: 20px; background: #b91c1c; color: #fff; }
+    </style>
+  </head>
+  <body>
+    <!-- The outer link is 64 × 64 and passes on its own. The 20 × 20 control
+         nested inside it is a separate target competing for the same pixels:
+         the spacing exception cannot apply, and it must be reported as nested. -->
+    <a class="outer" href="#outer">
+      Outer target
+      <span class="inner" role="button" tabindex="0">x</span>
+    </a>
+  </body>
+</html>

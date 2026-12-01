@@ -34,6 +34,8 @@ after(async () => {
 });
 
 function checks(visualEnabled) {
+  // This fixture exists to prove screenshot timing; accessibility checks are
+  // disabled so their findings cannot mask the assertion being tested.
   return {
     console: { enabled: false },
     network: { enabled: false },
@@ -41,6 +43,12 @@ function checks(visualEnabled) {
     a11yNames: { enabled: false },
     labels: { enabled: false },
     contrast: { enabled: false },
+    nonTextContrast: { enabled: false },
+    focusVisible: { enabled: false },
+    headings: { enabled: false },
+    landmarks: { enabled: false },
+    documentMeta: { enabled: false },
+    keyboardSemantics: { enabled: false },
     links: { enabled: false },
     elements: { enabled: true },
     interactions: { enabled: true },

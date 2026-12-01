@@ -74,8 +74,27 @@ export function defaultConfig() {
         minRatioNormal: 4.5,
         minRatioLarge: 3,
       },
+      // The accessibility checks added in Phase 34 all ship as warnings. Their
+      // measurements are real, but how much a finding matters depends on the
+      // design and on manual verification, so they inform rather than gate.
+      nonTextContrast: { enabled: true, severity: 'warning' },
+      focusVisible: {
+        enabled: true,
+        severity: 'warning',
+        maxElements: 40,
+        minIndicatorThickness: 2,
+        minIndicatorContrast: 3,
+      },
+      headings: { enabled: true, severity: 'warning' },
+      landmarks: { enabled: true, severity: 'warning' },
+      documentMeta: { enabled: true, severity: 'warning' },
+      keyboardSemantics: { enabled: true, severity: 'warning' },
       links: { enabled: true, severity: 'error' },
       elements: { enabled: true, severity: 'error' },
+      // Target size ships as a warning on purpose: the spacing and inline
+      // exceptions are heuristics, so a violation is worth reviewing before it
+      // is allowed to block a release. Use --strict to make warnings fatal.
+      targetSize: { enabled: true, severity: 'warning', minSize: 24, minSpacing: 24 },
       interactions: { enabled: true, severity: 'error' },
       visual: {
         enabled: true,
@@ -284,6 +303,39 @@ export function validateConfig(config) {
         'It bounds how long a request that started inside the observation window may stay ' +
         'unanswered before its outcome is reported as unknown.',
     });
+  }
+
+  const focusVisible = config.checks?.focusVisible;
+  if (focusVisible) {
+    const bounds = { maxElements: [1, 200], minIndicatorThickness: [0, 20], minIndicatorContrast: [1, 21] };
+    for (const [key, [min, max]] of Object.entries(bounds)) {
+      if (focusVisible[key] === undefined) continue;
+      const value = focusVisible[key];
+      if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max) {
+        errors.push(`checks.focusVisible.${key} must be a number between ${min} and ${max}.`);
+      }
+    }
+  }
+
+  const targetSize = config.checks?.targetSize;
+  if (targetSize) {
+    for (const key of ['minSize', 'minSpacing']) {
+      if (targetSize[key] === undefined) continue;
+      if (typeof targetSize[key] !== 'number' || !Number.isFinite(targetSize[key]) || targetSize[key] <= 0) {
+        errors.push(`checks.targetSize.${key} must be a number greater than 0 (CSS pixels).`);
+      }
+    }
+    if (targetSize.ignore !== undefined) {
+      if (!Array.isArray(targetSize.ignore)) {
+        errors.push('checks.targetSize.ignore must be an array of CSS selectors.');
+      } else {
+        targetSize.ignore.forEach((pattern, index) => {
+          if (typeof pattern !== 'string' || pattern === '') {
+            errors.push(`checks.targetSize.ignore[${index}] must be a non-empty CSS selector string.`);
+          }
+        });
+      }
+    }
   }
 
   return errors;

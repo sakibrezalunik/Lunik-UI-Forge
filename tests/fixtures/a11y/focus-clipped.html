@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Focus — clipped indicator</title>
+    <style>
+      body { margin: 0; padding: 24px; font: 16px system-ui, sans-serif; }
+      /* Zero-area clip box: no scroll position can bring the control back. */
+      .clip { width: 0; height: 0; overflow: hidden; }
+      button { margin-top: 80px; padding: 8px 14px; border: 1px solid #767676; background: #fff; font: inherit; }
+      button:focus-visible { outline: 3px solid #b45309; outline-offset: 4px; }
+    </style>
+  </head>
+  <body>
+    <!-- The focused control sits below the clip box, so its whole indicator is
+         cut away by the overflow container. -->
+    <div class="clip">
+      <button type="button">Hidden by overflow</button>
+    </div>
+  </body>
+</html>

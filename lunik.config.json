@@ -24,8 +24,21 @@
       "minRatioNormal": 4.5,
       "minRatioLarge": 3
     },
+    "nonTextContrast": { "enabled": true, "severity": "warning" },
+    "focusVisible": {
+      "enabled": true,
+      "severity": "warning",
+      "maxElements": 40,
+      "minIndicatorThickness": 2,
+      "minIndicatorContrast": 3
+    },
+    "headings": { "enabled": true, "severity": "warning" },
+    "landmarks": { "enabled": true, "severity": "warning" },
+    "documentMeta": { "enabled": true, "severity": "warning" },
+    "keyboardSemantics": { "enabled": true, "severity": "warning" },
     "links": { "enabled": true, "severity": "error" },
     "elements": { "enabled": true, "severity": "error" },
+    "targetSize": { "enabled": true, "severity": "warning", "minSize": 24, "minSpacing": 24 },
     "interactions": { "enabled": true, "severity": "error" },
     "visual": {
       "enabled": true,

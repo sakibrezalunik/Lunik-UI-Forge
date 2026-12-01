@@ -27,7 +27,7 @@ the revenue trend and the account table.
 | `--color-surface-sunken` | `#f8f9fb` | panel heads, row hover |
 | `--color-surface-muted` | `#eef1f5` | chips, empty-state icon plate |
 | `--color-border` | `#e1e5eb` | dividers, card borders |
-| `--color-border-strong` | `#98a2b3` | input and secondary button borders |
+| `--color-border-strong` | `#7f8899` | input, button and chip borders (3.27:1 on bg, 3.57:1 on surface) |
 | `--color-text` | `#111827` | body text |
 | `--color-text-muted` | `#5b6475` | secondary text, captions |
 | `--color-text-subtle` | `#667085` | chart axes, placeholder (5.3:1 on white) |
@@ -51,6 +51,12 @@ Rules:
   `#ffffff` (5.9:1) and `#f4f5f7` (5.5:1).
 - Chart axes use `#667085` (5.3:1 on white). A lighter grey measured 4.15:1 and
   was rejected by the contrast check.
+- Control boundaries use `--color-border-strong` and must clear 1.4.11's 3:1 on
+  every surface a control sits on. The earlier `#98a2b3` measured 2.36:1 on the
+  app background and 2.58:1 on white, so it was darkened to `#7f8899`
+  (3.15–3.57:1). Hover deepens the boundary to `#6f7a8d` so the default and
+  hover states stay visibly different. `--color-border` stays a decorative
+  divider and must never draw a control outline.
 - Badge text uses the `-strong` variants. Base success and warning colours
   measured 4.49:1 and 4.47:1 on their subtle fills — below AA for 12px text.
   Shipped values measure 5.93:1 and 5.74:1.
@@ -117,7 +123,9 @@ Rules:
 
 ## Accessibility requirements
 
-- WCAG 2.2 AA. 4.5:1 body text, 3:1 large text and control boundaries.
+- WCAG 2.2 AA. 4.5:1 body text, 3:1 large text and control boundaries. Control
+  outlines are measured against `#f4f5f7`, `#ffffff`, `#eef1f5` and `#f8f9fb`;
+  the shipped `#7f8899` clears 3:1 on all four.
 - `:focus-visible` ring: 3px `#b45309` on light surfaces, `#fbbf24` on the rail,
   with 2px offset, on every control.
 - Skip link to `#main` is the first focusable element.

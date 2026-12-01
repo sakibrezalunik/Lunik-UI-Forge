@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Non-text contrast — transparent paint</title>
+    <style>
+      body { margin: 0; padding: 24px; background: #fff; font: 16px system-ui, sans-serif; }
+      /* A transparent border is not painted; the dark fill identifies the button. */
+      #filled { padding: 10px 16px; border: 1px solid transparent; border-radius: 6px; background: #1d4ed8; color: #fff; font: inherit; }
+      /* A transparent border and a transparent fill leave the field with no
+         perceptible boundary at all. */
+      #invisible { padding: 8px; border: 1px solid transparent; background: transparent; font: inherit; }
+    </style>
+  </head>
+  <body>
+    <button id="filled" type="button">Continue</button>
+    <label for="invisible">Untitled</label>
+    <input id="invisible" name="invisible" />
+  </body>
+</html>

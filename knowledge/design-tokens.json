@@ -1,6 +1,56 @@
 {
-  "$comment": "Default token set for Lunik UI Forge. Projects should copy the semantic tokens they need into their own DESIGN.md rather than inventing parallel names. Values are the reference palette used by the bundled examples.",
-  "version": 1,
+  "$comment": "Authoritative design tokens for Lunik UI Forge. knowledge/tokens.css is generated from this file by tools/generate-tokens.js and is linked by both example applications; do not hand-edit that CSS. Two complete theme sets exist so an application can switch theme without losing parity. The light values are the ones Northwind ships and the dark values are the ones Sentinel ships: the token file documents the established design rather than redefining it.",
+  "version": 2,
+  "themes": {
+    "light": {
+      "$comment": "Default unless an application says otherwise. Consumed by :root in the generated CSS.",
+      "color": {
+        "bg": "#f4f5f7",
+        "surface": "#ffffff",
+        "surface-muted": "#eef1f5",
+        "border": "#e1e5eb",
+        "border-strong": "#7f8899",
+        "text": "#111827",
+        "text-muted": "#5b6475",
+        "accent": "#1d4ed8",
+        "accent-text": "#ffffff",
+        "accent-subtle": "#eaf0fe",
+        "success": "#15803d",
+        "success-subtle": "#e7f6ec",
+        "success-strong": "#116b30",
+        "warning": "#a16207",
+        "warning-subtle": "#fdf3e0",
+        "warning-strong": "#8a5305",
+        "danger": "#b91c1c",
+        "danger-subtle": "#fdeaea",
+        "focus": "#b45309"
+      }
+    },
+    "dark": {
+      "$comment": "Consumed by html[data-theme=\"dark\"] in the generated CSS. Status colours are brighter than their light counterparts because the subtle fills behind them are dark; every pair below is measured in contrastNotes.",
+      "color": {
+        "bg": "#0a0f16",
+        "surface": "#111823",
+        "surface-muted": "#172130",
+        "border": "#263141",
+        "border-strong": "#62738c",
+        "text": "#e9eef6",
+        "text-muted": "#a9b5c7",
+        "accent": "#8ab0ff",
+        "accent-text": "#0a1220",
+        "accent-subtle": "#16253c",
+        "success": "#4ade80",
+        "success-subtle": "#13291c",
+        "success-strong": "#86efac",
+        "warning": "#fbbf24",
+        "warning-subtle": "#2b2410",
+        "warning-strong": "#fcd34d",
+        "danger": "#fca5a5",
+        "danger-subtle": "#331a1d",
+        "focus": "#ffd166"
+      }
+    }
+  },
   "color": {
     "primitive": {
       "ink-900": "#111318",
@@ -25,38 +75,32 @@
       "slate-850": "#131922",
       "slate-800": "#1a2130"
     },
-    "semantic": {
-      "bg": "#f6f7f9",
-      "surface": "#ffffff",
-      "surface-muted": "#eef1f5",
-      "border": "#d7dbe2",
-      "border-strong": "#8b90a0",
-      "text": "#111318",
-      "text-muted": "#5b6172",
-      "accent": "#1d4ed8",
-      "accent-text": "#ffffff",
-      "accent-subtle": "#e8eefc",
-      "success": "#15803d",
-      "success-subtle": "#e7f6ec",
-      "success-strong": "#116b30",
-      "warning": "#a16207",
-      "warning-subtle": "#fdf3e0",
-      "warning-strong": "#8a5305",
-      "danger": "#b91c1c",
-      "danger-subtle": "#fdeaea",
-      "focus-ring": "#b45309"
-    },
     "contrastNotes": {
-      "$comment": "Measured with the bundled contrast check against the stated background. Re-measure if a value changes.",
-      "text-on-surface": "18.58:1",
-      "text-muted-on-surface": "6.18:1",
-      "text-muted-on-bg": "5.77:1",
-      "accent-on-surface": "6.70:1",
-      "accent-text-on-accent": "6.70:1",
-      "danger-on-danger-subtle": "5.59:1",
-      "success-strong-on-success-subtle": "5.93:1",
-      "warning-strong-on-warning-subtle": "5.74:1",
-      "$whyStrongVariants": "The base success (#15803d) and warning (#a16207) reach only 4.49:1 and 4.47:1 on their subtle backgrounds — just under the 4.5:1 AA floor for small text. Use the -strong variants for text on subtle fills."
+      "$comment": "Text-on-background ratios measured for the values above, not inherited from an earlier palette. Re-measure if a value changes; the bundled contrast check measures the rendered page, this table documents the intent.",
+      "light": {
+        "text-on-surface": "17.74:1",
+        "text-muted-on-surface": "5.96:1",
+        "text-muted-on-bg": "5.46:1",
+        "accent-on-surface": "6.70:1",
+        "accent-text-on-accent": "6.70:1",
+        "danger-on-danger-subtle": "5.59:1",
+        "success-strong-on-success-subtle": "5.93:1",
+        "warning-strong-on-warning-subtle": "5.74:1"
+      },
+      "dark": {
+        "text-on-surface": "15.29:1",
+        "text-muted-on-surface": "8.59:1",
+        "text-muted-on-bg": "9.26:1",
+        "accent-on-surface": "8.26:1",
+        "accent-on-accent-subtle": "7.14:1",
+        "accent-text-on-accent": "8.69:1",
+        "danger-on-danger-subtle": "8.47:1",
+        "success-strong-on-success-subtle": "10.98:1",
+        "warning-strong-on-warning-subtle": "10.69:1",
+        "focus-on-surface": "12.36:1"
+      },
+      "$whyStrongVariants": "The base success (#15803d) and warning (#a16207) reach only 4.49:1 and 4.47:1 on their light subtle fills — just under the 4.5:1 AA floor for small text. Use the -strong variants for text on subtle fills. In the dark theme the same distinction is kept for API parity even though the base colours already clear the floor there.",
+      "$nonText": "1.4.11 control boundaries. border-strong is the token that draws input, button and chip outlines, so it must reach 3:1 against every surface those controls sit on. Light #7f8899 measures 3.27:1 on bg, 3.57:1 on surface and 3.15:1 on surface-muted; dark #62738c measures 3.98:1 on bg, 3.69:1 on surface and 3.36:1 on surface-muted. tests/unit/design-tokens.test.js enforces these pairs, so darkening a surface without re-measuring the boundary fails the suite. border (1.2:1) stays a decorative divider and must never draw a control outline."
     },
     "rule": "Never encode meaning in colour alone. Pair every semantic colour with an icon, label, or pattern."
   },
@@ -72,9 +116,10 @@
     "8": "64px"
   },
   "radius": {
+    "$comment": "radius-lg is 14px because both bundled examples ship 14px; the earlier 16px had no consumer and changing the examples to match it would have altered their established look for no benefit.",
     "sm": "6px",
     "md": "10px",
-    "lg": "16px",
+    "lg": "14px",
     "pill": "999px"
   },
   "typography": {
@@ -109,7 +154,7 @@
     "rule": "Layouts must not horizontally scroll at 320px. Dense tables scroll inside their own container, never the page."
   },
   "focus": {
-    "ring": "3px solid #b45309",
+    "ring": "3px solid var(--color-focus)",
     "offset": "2px",
     "rule": "Never remove focus outlines. Use :focus-visible so pointer users do not see the ring."
   }

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Target size — small but well spaced</title>
+    <style>
+      body { margin: 0; padding: 16px; font: 16px system-ui, sans-serif; }
+      .row { display: flex; gap: 100px; }
+      .target { width: 16px; height: 16px; padding: 0; border: 0; background: #1d4ed8; color: #fff; }
+    </style>
+  </head>
+  <body>
+    <!-- 16 × 16 is under the minimum, but the centres are 116px apart, so the
+         24px circles centred on each do not touch: the spacing exception
+         applies and neither target may be reported. -->
+    <div class="row">
+      <button class="target" type="button">A</button>
+      <button class="target" type="button">B</button>
+    </div>
+  </body>
+</html>

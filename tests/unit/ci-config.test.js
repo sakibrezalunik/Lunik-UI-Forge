@@ -46,7 +46,7 @@ test('the CI configuration keeps every non-visual check enabled at its project s
   const ci = await load('tests/ci.config.json');
 
   const nonVisual = Object.keys(root.checks).filter((name) => name !== 'visual');
-  assert.equal(nonVisual.length, 9, 'expected nine non-visual checks');
+  assert.equal(nonVisual.length, 16, 'expected sixteen non-visual checks');
 
   for (const name of nonVisual) {
     assert.equal(ci.checks[name].enabled, root.checks[name].enabled, `${name}.enabled differs`);

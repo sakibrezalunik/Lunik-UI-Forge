@@ -11,6 +11,9 @@
         --muted: #4b5563;
         --surface: #ffffff;
         --line: #d7dbe2;
+        /* Control boundaries need 3:1 against their surface (WCAG 1.4.11),
+           so fields use a stronger line than decorative dividers. */
+        --line-strong: #8b90a0;
         --accent: #1d4ed8;
       }
       * { box-sizing: border-box; }
@@ -32,7 +35,7 @@
         margin-block: 1.25rem;
       }
       .field { display: grid; gap: 0.35rem; max-width: 22rem; }
-      input { padding: 0.5rem; border: 1px solid var(--line); border-radius: 0.4rem; font: inherit; }
+      input { padding: 0.5rem; border: 1px solid var(--line-strong); border-radius: 0.4rem; font: inherit; }
       button {
         font: inherit;
         padding: 0.5rem 0.9rem;

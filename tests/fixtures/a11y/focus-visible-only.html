@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Focus — focus-visible only</title>
+    <style>
+      body { margin: 0; padding: 24px; font: 16px system-ui, sans-serif; }
+      button { padding: 8px 14px; border: 1px solid #767676; background: #fff; font: inherit; }
+      /* No ring for pointer focus; a ring for keyboard focus. */
+      button:focus { outline: none; }
+      button:focus-visible { outline: 3px solid #b45309; outline-offset: 2px; }
+    </style>
+  </head>
+  <body>
+    <button type="button">Save changes</button>
+  </body>
+</html>

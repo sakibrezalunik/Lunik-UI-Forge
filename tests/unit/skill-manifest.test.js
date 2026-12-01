@@ -47,18 +47,25 @@ test('every command in the manifest points at a real script', async () => {
   }
 });
 
-test('the default config enables all ten checks with a severity', () => {
+test('the default config enables all seventeen checks with a severity', () => {
   const checks = defaultConfig().checks;
   assert.deepEqual(Object.keys(checks).sort(), [
     'a11yNames',
     'console',
     'contrast',
+    'documentMeta',
     'elements',
+    'focusVisible',
+    'headings',
     'interactions',
+    'keyboardSemantics',
     'labels',
+    'landmarks',
     'links',
     'network',
+    'nonTextContrast',
     'overflow',
+    'targetSize',
     'visual',
   ]);
   for (const [name, check] of Object.entries(checks)) {

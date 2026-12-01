@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Target size — overlapping targets</title>
+    <style>
+      body { margin: 0; padding: 16px; font: 16px system-ui, sans-serif; position: relative; }
+      .target { position: absolute; top: 40px; width: 20px; height: 20px; background: #1d4ed8; color: #fff; }
+      .a { left: 40px; }
+      .b { left: 52px; }
+    </style>
+  </head>
+  <body>
+    <!-- The two 20 × 20 targets overlap by 8px. Overlap is worse than tight
+         spacing and must be named as the reason, not just as "too close". -->
+    <a class="target a" href="#a">A</a>
+    <a class="target b" href="#b">B</a>
+  </body>
+</html>

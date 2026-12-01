@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Non-text contrast — inherited border colour</title>
+    <style>
+      body { margin: 0; padding: 24px; background: #fff; font: 16px system-ui, sans-serif; }
+      /* currentColor resolves to the inherited #111827, which is 17.7:1 on white. */
+      button { padding: 10px 16px; border: 1px solid currentColor; border-radius: 6px; background: transparent; color: #111827; font: inherit; }
+    </style>
+  </head>
+  <body>
+    <button type="button">Continue</button>
+  </body>
+</html>

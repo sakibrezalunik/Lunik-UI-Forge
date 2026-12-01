@@ -18,8 +18,15 @@ import * as overflowCheck from './checks/overflow.js';
 import * as a11yNamesCheck from './checks/a11y-names.js';
 import * as labelsCheck from './checks/labels.js';
 import * as contrastCheck from './checks/contrast.js';
+import * as nonTextContrastCheck from './checks/non-text-contrast.js';
 import * as linksCheck from './checks/links.js';
 import * as elementsCheck from './checks/elements.js';
+import * as targetSizeCheck from './checks/target-size.js';
+import * as focusVisibleCheck from './checks/focus-visible.js';
+import * as headingsCheck from './checks/headings.js';
+import * as landmarksCheck from './checks/landmarks.js';
+import * as documentMetaCheck from './checks/document-meta.js';
+import * as keyboardSemanticsCheck from './checks/keyboard-semantics.js';
 import * as visualCheck from './checks/visual.js';
 import * as interactionsCheck from './checks/interactions.js';
 
@@ -36,8 +43,15 @@ const CHECKS = [
   a11yNamesCheck,
   labelsCheck,
   contrastCheck,
+  nonTextContrastCheck,
   linksCheck,
   elementsCheck,
+  targetSizeCheck,
+  focusVisibleCheck,
+  headingsCheck,
+  landmarksCheck,
+  documentMetaCheck,
+  keyboardSemanticsCheck,
   visualCheck,
   interactionsCheck,
 ];

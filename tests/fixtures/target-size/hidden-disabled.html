@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Target size — hidden and disabled are not targets</title>
+    <style>
+      body { margin: 0; padding: 16px; font: 16px system-ui, sans-serif; }
+      .small { width: 10px; height: 10px; padding: 0; border: 0; background: #1d4ed8; }
+      .hidden { display: none; }
+      .invisible { visibility: hidden; }
+      .decoration { width: 10px; height: 10px; background: #b91c1c; }
+      .valid { width: 48px; height: 48px; padding: 0; border: 0; background: #15803d; color: #fff; }
+    </style>
+  </head>
+  <body>
+    <!-- Every small control below is unreachable as a pointer target, so none
+         may be reported. The one real target at the end keeps the page from
+         being empty, which is what proves the ignores are about exclusion and
+         not about the fixture having nothing to measure. -->
+    <button class="small hidden" type="button">none</button>
+    <button class="small invisible" type="button">invisible</button>
+    <button class="small" type="button" disabled>disabled</button>
+    <button class="small" type="button" aria-disabled="true">aria-disabled</button>
+    <div class="decoration" aria-hidden="true"></div>
+    <div class="decoration"></div>
+    <button class="valid" type="button">OK</button>
+  </body>
+</html>

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Target size — exactly 24 × 24</title>
+    <style>
+      body { margin: 0; padding: 16px; font: 16px system-ui, sans-serif; }
+      .target { display: inline-block; width: 24px; height: 24px; padding: 0; border: 0; background: #1d4ed8; color: #fff; }
+    </style>
+  </head>
+  <body>
+    <!-- Exactly at the floor: 24 × 24 CSS pixels must pass, not be reported. -->
+    <button class="target" type="button">OK</button>
+  </body>
+</html>

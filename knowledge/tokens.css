@@ -1,0 +1,114 @@
+/* Generated file — do not edit.
+ *
+ * Source:    knowledge/design-tokens.json
+ * Writer:    node tools/generate-tokens.js
+ * Drift:     node tools/generate-tokens.js --check
+ *
+ * Theme contract: `:root` carries the light set, so an application that does
+ * nothing gets light. `html[data-theme="dark"]` carries the dark set. No
+ * prefers-color-scheme rule is emitted on purpose — an example's established
+ * default appearance must not change with the host operating system.
+ */
+:root {
+  color-scheme: light;
+  --color-accent: #1d4ed8;
+  --color-accent-subtle: #eaf0fe;
+  --color-accent-text: #ffffff;
+  --color-bg: #f4f5f7;
+  --color-border: #e1e5eb;
+  --color-border-strong: #7f8899;
+  --color-danger: #b91c1c;
+  --color-danger-subtle: #fdeaea;
+  --color-focus: #b45309;
+  --color-success: #15803d;
+  --color-success-strong: #116b30;
+  --color-success-subtle: #e7f6ec;
+  --color-surface: #ffffff;
+  --color-surface-muted: #eef1f5;
+  --color-text: #111827;
+  --color-text-muted: #5b6475;
+  --color-warning: #a16207;
+  --color-warning-strong: #8a5305;
+  --color-warning-subtle: #fdf3e0;
+  --color-amber-050: #fdf3e0;
+  --color-amber-700: #a16207;
+  --color-blue-050: #e8eefc;
+  --color-blue-500: #2563eb;
+  --color-blue-600: #1d4ed8;
+  --color-green-050: #e7f6ec;
+  --color-green-700: #15803d;
+  --color-ink-300: #8b90a0;
+  --color-ink-500: #5b6172;
+  --color-ink-700: #33384a;
+  --color-ink-900: #111318;
+  --color-line-100: #e8ebf0;
+  --color-line-200: #d7dbe2;
+  --color-paper-000: #ffffff;
+  --color-paper-050: #f6f7f9;
+  --color-paper-100: #eef1f5;
+  --color-red-050: #fdeaea;
+  --color-red-700: #b91c1c;
+  --color-slate-800: #1a2130;
+  --color-slate-850: #131922;
+  --color-slate-900: #0d1117;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --radius-lg: 14px;
+  --radius-md: 10px;
+  --radius-pill: 999px;
+  --radius-sm: 6px;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-size-2xl: 28px;
+  --line-height-2xl: 34px;
+  --font-size-3xl: 36px;
+  --line-height-3xl: 42px;
+  --font-size-lg: 18px;
+  --line-height-lg: 26px;
+  --font-size-md: 16px;
+  --line-height-md: 24px;
+  --font-size-sm: 14px;
+  --line-height-sm: 20px;
+  --font-size-xl: 22px;
+  --line-height-xl: 28px;
+  --font-size-xs: 12px;
+  --line-height-xs: 16px;
+  --duration-base: 180ms;
+  --duration-fast: 120ms;
+  --duration-slow: 280ms;
+  --easing-exit: cubic-bezier(0.4, 0, 1, 1);
+  --easing-standard: cubic-bezier(0.2, 0, 0.2, 1);
+  --container-content: 72rem;
+  --container-dense: 88rem;
+  --focus-ring: 3px solid var(--color-focus);
+  --focus-ring-offset: 2px;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --color-accent: #8ab0ff;
+  --color-accent-subtle: #16253c;
+  --color-accent-text: #0a1220;
+  --color-bg: #0a0f16;
+  --color-border: #263141;
+  --color-border-strong: #62738c;
+  --color-danger: #fca5a5;
+  --color-danger-subtle: #331a1d;
+  --color-focus: #ffd166;
+  --color-success: #4ade80;
+  --color-success-strong: #86efac;
+  --color-success-subtle: #13291c;
+  --color-surface: #111823;
+  --color-surface-muted: #172130;
+  --color-text: #e9eef6;
+  --color-text-muted: #a9b5c7;
+  --color-warning: #fbbf24;
+  --color-warning-strong: #fcd34d;
+  --color-warning-subtle: #2b2410;
+}

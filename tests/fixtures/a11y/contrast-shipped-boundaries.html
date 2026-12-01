@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Non-text contrast — shipped control boundaries</title>
+    <style>
+      body { margin: 0; padding: 24px; background: #fff; font: 16px system-ui, sans-serif; }
+      .light { padding: 16px; background: #f4f5f7; }
+      .dark { padding: 16px; background: #0a0f16; }
+      .light input, .dark input { padding: 8px; border-radius: 4px; font: inherit; }
+      .dark input { color: #e9eef6; }
+      /* Phase 34's shipped light boundary: 2.36:1 on #f4f5f7. Must stay a failure. */
+      #old-light { border: 1px solid #98a2b3; background: #fff; }
+      /* Phase 35's replacement: 3.27:1 on #f4f5f7. Must pass. */
+      #new-light { border: 1px solid #7f8899; background: #fff; }
+      /* Phase 34's shipped dark boundary: 2.74:1 on #0a0f16. Must stay a failure. */
+      #old-dark { border: 1px solid #4d5a6d; background: #111823; }
+      /* Phase 35's replacement: 3.98:1 on #0a0f16. Must pass. */
+      #new-dark { border: 1px solid #62738c; background: #111823; }
+    </style>
+  </head>
+  <body>
+    <div class="light">
+      <label for="old-light">Northwind before</label>
+      <input id="old-light" name="old-light" />
+      <label for="new-light">Northwind after</label>
+      <input id="new-light" name="new-light" />
+    </div>
+    <div class="dark">
+      <label for="old-dark">Sentinel before</label>
+      <input id="old-dark" name="old-dark" />
+      <label for="new-dark">Sentinel after</label>
+      <input id="new-dark" name="new-dark" />
+    </div>
+  </body>
+</html>

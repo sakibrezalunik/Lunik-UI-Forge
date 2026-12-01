@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Target size — small and too close</title>
+    <style>
+      body { margin: 0; padding: 16px; font: 16px system-ui, sans-serif; }
+      .row { display: flex; gap: 2px; }
+      .target { width: 16px; height: 16px; padding: 0; border: 0; background: #1d4ed8; color: #fff; }
+    </style>
+  </head>
+  <body>
+    <!-- 16 × 16 with a 2px gap: the centres are 18px apart, so the 24px
+         circles overlap. Both targets must be reported. -->
+    <div class="row">
+      <button class="target" type="button">A</button>
+      <button class="target" type="button">B</button>
+    </div>
+  </body>
+</html>

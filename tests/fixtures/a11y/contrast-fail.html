@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Non-text contrast — fail</title>
+    <style>
+      body { margin: 0; padding: 24px; background: #fff; font: 16px system-ui, sans-serif; }
+      /* #e1e5eb on #ffffff is 1.26:1, with nothing else identifying the field. */
+      input { padding: 8px; border: 1px solid #e1e5eb; border-radius: 4px; font: inherit; }
+    </style>
+  </head>
+  <body>
+    <label for="name">Project name</label>
+    <input id="name" name="name" />
+  </body>
+</html>

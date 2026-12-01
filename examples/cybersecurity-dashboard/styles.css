@@ -2,18 +2,16 @@
    Direction: dark operations console. High information density, severity always
    carries a text label, colour never the sole signal. */
 
-:root {
-  --color-bg: #0a0f16;
-  --color-surface: #111823;
-  --color-surface-muted: #172130;
-  --color-border: #263141;
-  --color-border-strong: #4d5a6d;
-  --color-text: #e9eef6;
-  --color-text-muted: #a9b5c7;
-  --color-accent: #8ab0ff;
-  --color-accent-text: #0a1220;
-  --color-focus: #ffd166;
+/* Shared layout, spacing, type and semantic colours come from
+   knowledge/tokens.css, generated from knowledge/design-tokens.json and linked
+   before this file. What remains here is Sentinel's own identity: the severity
+   palette and the darker navigation rail. tools/generate-tokens.js --check
+   fails if a shared token is re-declared in this block.
 
+   Sentinel is a dark application: <html data-theme="dark"> selects the
+   generated dark set explicitly. There is no prefers-color-scheme rule, so a
+   light host theme cannot turn this console light. */
+:root {
   --sidebar-bg: #080d14;
   --sidebar-bg-raised: #111b29;
   --sidebar-text: #eef3fa;
@@ -29,20 +27,6 @@
   --sev-medium-bg: #14304a;
   --sev-low: #cfd8e6;
   --sev-low-bg: #232c3a;
-
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
-
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 }
 
 *,
@@ -483,10 +467,16 @@ p {
   padding: var(--space-4);
 }
 
+/* Inline-size query container: the headline figure must stay whole inside its
+   own card. At four-up the content box is 188px on a Linux render, where the
+   widest value ("1,196 / 1,204") measures 218px and used to wrap onto a second
+   line. Sizing the value from the card keeps it on one line and leaves it at
+   28px at 1440px. */
 .metric {
   display: grid;
   gap: var(--space-1);
   align-content: start;
+  container-type: inline-size;
 }
 
 .metric-label {
@@ -498,7 +488,7 @@ p {
 }
 
 .metric-value {
-  font-size: 1.75rem;
+  font-size: min(1.75rem, 11.75cqi);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
@@ -1044,6 +1034,23 @@ p {
 }
 
 @media (max-width: 1023px) {
+  /* Once the table scrolls sideways its alert column is narrower than the
+     longest title and detail line, so both wrap onto a second line. That is
+     fine until a row whose text is short enough to fit on one line sits next to
+     them: its row comes out a line shorter and the table loses its even rhythm.
+     Reserving two lines for each block keeps every row the same height no
+     matter how the font measures — the table itself must stay narrow enough
+     that the fade at the right edge still reaches the acknowledgement action. */
+  .alert-name {
+    display: flex;
+    align-items: flex-end;
+    min-height: 2lh;
+  }
+
+  .alert-meta {
+    min-height: 2lh;
+  }
+
   .shell {
     grid-template-columns: minmax(0, 1fr);
   }

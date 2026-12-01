@@ -645,7 +645,7 @@ test('an interaction failure still resolves the network and cleans up', async ()
   );
   assert.equal(interactions.status, 'fail');
   assert.equal(report.results.filter((entry) => entry.check === 'network').length, 1);
-  assert.equal(report.summary.total, 10, 'every reserved result slot must be filled');
+  assert.equal(report.summary.total, 17, 'every reserved result slot must be filled');
   assert.ok(
     report.results.every((entry) => entry !== null && typeof entry.status === 'string'),
     'no result may be left as a null placeholder',

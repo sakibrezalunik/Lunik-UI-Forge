@@ -27,7 +27,7 @@ immediately by the alert queue.
 | `--color-surface` | `#111823` | cards |
 | `--color-surface-muted` | `#172130` | nav hover, meter tracks, chip counts |
 | `--color-border` | `#263141` | dividers, card borders |
-| `--color-border-strong` | `#4d5a6d` | input and button borders |
+| `--color-border-strong` | `#62738c` | input, button and chip borders (3.98:1 on bg, 3.69:1 on surface) |
 | `--color-text` | `#e9eef6` | body text |
 | `--color-text-muted` | `#a9b5c7` | secondary text, timestamps |
 | `--color-accent` | `#8ab0ff` | primary actions, active nav, meters, cue |
@@ -54,6 +54,12 @@ Rules:
   9.79:1; accent text on the accent fill 7.52:1.
 - The accent is for interaction only. Severity colours are for status only. They
   are not interchangeable.
+- Control boundaries use `--color-border-strong` and must clear 1.4.11's 3:1 on
+  every surface a control sits on. The earlier `#4d5a6d` measured 2.74:1 on the
+  app background and 2.54:1 on a card, so it was lightened to `#62738c`
+  (3.36–3.98:1). Hover changes the fill or moves the boundary to the accent, so
+  the states stay distinct. `--color-border` stays a decorative divider and must
+  never draw a control outline.
 
 ## Typography
 
@@ -131,6 +137,9 @@ Rules:
 
 - WCAG 2.2 AA. Focus ring is `#ffd166` at 3px, which is legible against both
   surfaces; every interactive element shows it.
+- Control outlines (`--color-border-strong` `#62738c`) are measured against
+  `#0a0f16`, `#111823`, `#172130` and `#1a2130`; the shipped value clears 3:1 on
+  all four.
 - Skip link to `#main` is the first focusable element.
 - The acknowledge action keeps keyboard focus on the next actionable control
   after the row re-renders, so a keyboard user does not lose their place. When

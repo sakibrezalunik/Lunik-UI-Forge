@@ -3,29 +3,19 @@
    bright, generous reporting surface. Density stays comfortable, one cobalt
    accent carries interaction, and status colour always appears with a label. */
 
+/* Layout, spacing, type and status colours are shared tokens: they are
+   generated into knowledge/tokens.css from knowledge/design-tokens.json and
+   linked before this file. Only genuinely Northwind-specific tokens belong
+   here — re-declaring a shared token would silently diverge from the token
+   source, and tools/generate-tokens.js --check fails if one is added back.
+
+   Northwind is a light application: <html data-theme="light"> selects the
+   generated light set explicitly, so the appearance cannot change with the
+   host operating system's colour scheme. */
 :root {
-  --color-bg: #f4f5f7;
-  --color-surface: #ffffff;
-  --color-surface-muted: #eef1f5;
   --color-surface-sunken: #f8f9fb;
-  --color-border: #e1e5eb;
-  --color-border-strong: #98a2b3;
-  --color-text: #111827;
-  --color-text-muted: #5b6475;
   --color-text-subtle: #667085;
-  --color-accent: #1d4ed8;
   --color-accent-strong: #173fb0;
-  --color-accent-text: #ffffff;
-  --color-accent-subtle: #eaf0fe;
-  --color-success: #15803d;
-  --color-success-subtle: #e7f6ec;
-  --color-success-strong: #116b30;
-  --color-warning: #a16207;
-  --color-warning-subtle: #fdf3e0;
-  --color-warning-strong: #8a5305;
-  --color-danger: #b91c1c;
-  --color-danger-subtle: #fdeaea;
-  --color-focus: #b45309;
   --color-focus-dark: #fbbf24;
 
   --sidebar-bg: #0f1b2d;
@@ -35,20 +25,6 @@
   --sidebar-subtle: #8fa0b7;
   --sidebar-border: #26364d;
 
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
-  --space-7: 48px;
-
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04);
   --shadow-raised: 0 12px 32px rgba(15, 27, 45, 0.16), 0 2px 6px rgba(15, 27, 45, 0.08);
 }
@@ -368,7 +344,7 @@ main {
 }
 
 .input:hover {
-  border-color: #7c8799;
+  border-color: #6f7a8d;
 }
 
 .button {
@@ -414,7 +390,7 @@ main {
 
 .button-secondary:hover {
   background: var(--color-surface-sunken);
-  border-color: #7c8799;
+  border-color: #6f7a8d;
 }
 
 .button:active {
@@ -437,7 +413,7 @@ main {
 
 .icon-button:hover {
   background: var(--color-surface-sunken);
-  border-color: #7c8799;
+  border-color: #6f7a8d;
 }
 
 /* ---------- notifications ---------- */
@@ -590,17 +566,24 @@ main {
   list-style: none;
 }
 
+/* An inline-size query container lets the label react to the width of its own
+   card rather than to the viewport. At four-up the card's content box is 163px
+   on a Linux render (wider sans stack), where "Monthly recurring revenue"
+   measures 195px: the label wrapped in the first card only and pushed that
+   card's value 20px below its neighbours. Sizing the label from the card keeps
+   it on one line and leaves it at 13px at 1440px. */
 .metric {
   position: relative;
   display: grid;
   gap: 2px;
   align-content: start;
   padding: var(--space-4) var(--space-5);
+  container-type: inline-size;
 }
 
 .metric-label {
   color: var(--color-text-muted);
-  font-size: 0.8125rem;
+  font-size: min(0.8125rem, 6.2cqi);
   font-weight: 600;
   letter-spacing: 0.005em;
 }
@@ -1243,18 +1226,31 @@ main {
   }
 }
 
-/* Chromium reserves space inside a search input for its native cancel control,
-   even while the field is empty. At 320px that made "Name / plan" clip to
-   "Name / pla" in the 114px field. Reclaim 16px by tightening the header gaps
-   and the Export button at the narrowest widths; the field stays on the same
-   row and the full placeholder remains visible at 15px. */
+/* The search field has to show the whole "Name / plan" placeholder (Chromium
+   also reserves room for its native cancel control) next to Export and the
+   notification toggle, all on one row. Rather than asking the field to shrink,
+   take the space from the fixed parts of that row at the narrowest widths: the
+   content gutters, the row gap, the Export button and the field's own padding.
+   A Linux render measures the placeholder at 93px beside an Export button about
+   14px wider than on Windows, which is what pushed the field under its
+   minimum; the field now clears the placeholder with room to spare at 320px
+   while the whole row still fits inside the viewport. */
 @media (max-width: 360px) {
+  .content {
+    padding-inline: var(--space-3);
+  }
+
   .topbar-actions {
-    gap: var(--space-2);
+    gap: var(--space-1);
   }
 
   .topbar-actions .button {
-    padding-inline: var(--space-3);
+    padding-inline: 6px;
+    font-size: 0.8125rem;
+  }
+
+  .input {
+    padding-inline: var(--space-2);
   }
 }
 

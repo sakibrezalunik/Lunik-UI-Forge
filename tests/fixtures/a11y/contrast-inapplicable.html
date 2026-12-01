@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Non-text contrast — not applicable</title>
+    <style>
+      body { margin: 0; padding: 24px; background: #fff; font: 16px system-ui, sans-serif; }
+      /* A link-styled button: no border, no fill, identified by its text. */
+      .text-button { padding: 6px 0; border: 0; background: transparent; color: #1d4ed8; font: inherit; text-decoration: underline; }
+      /* Inactive controls are exempt from 1.4.11. */
+      input:disabled { padding: 8px; border: 1px solid #eef1f5; background: #fafafa; font: inherit; }
+    </style>
+  </head>
+  <body>
+    <button class="text-button" type="button">Show details</button>
+    <label for="locked">Locked field</label>
+    <input id="locked" name="locked" disabled />
+  </body>
+</html>

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Focus — outline removed globally</title>
+    <style>
+      body { margin: 0; padding: 24px; font: 16px system-ui, sans-serif; }
+      button { padding: 8px 14px; border: 1px solid #767676; background: #fff; font: inherit; }
+      /* The classic reset: every focus ring removed, nothing added back. */
+      *:focus,
+      *:focus-visible { outline: none !important; }
+    </style>
+  </head>
+  <body>
+    <button type="button">Save changes</button>
+    <a href="#next">Next section</a>
+  </body>
+</html>

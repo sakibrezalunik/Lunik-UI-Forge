@@ -63,6 +63,13 @@ cannot prove.
 | `overflow` | Nothing forces horizontal scrolling at tested widths | Whether the layout is *good* at that width |
 | `interactions` | Scripted flows reach the expected DOM state | Keyboard-only paths, screen-reader announcements |
 | `links` | Targets resolve | Whether the destination is meaningful |
+| `targetSize` | Rendered targets are ≥24×24px, or exempt by spacing or inline text | Whether a target is easy to hit in practice; “essential” and user-agent-control exceptions |
+| `nonTextContrast` | A control’s border or fill reaches 3:1 against its background, in every theme the page declares | How a control looks on a gradient or image, and whether its boundary is *useful* |
+| `focusVisible` | Keyboard focus produces a computed outline, shadow, or paint change | Indicators drawn in canvas/SVG, and whether the ring is perceivable in context |
+| `headings` | Headings are non-empty, level-1 exists, ARIA headings declare a level | Whether the outline matches the visual hierarchy; skipped levels are only advice |
+| `landmarks` | One main landmark; repeated regions are distinctly named | Whether the named region is the right one for its content |
+| `documentMeta` | `<title>` and `lang` exist and are non-empty | Whether the title is specific or the language matches the text |
+| `keyboardSemantics` | Role-based controls are reachable, roles are valid, names contain visible labels | Enter/Space handling, `addEventListener` handlers, and whether a custom widget really works |
 
 **A green run is a floor, not a certificate.** Manual review still needs to cover:
 

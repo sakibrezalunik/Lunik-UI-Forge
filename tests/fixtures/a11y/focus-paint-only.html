@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Focus — paint change</title>
+    <style>
+      body { margin: 0; padding: 24px; font: 16px system-ui, sans-serif; }
+      button { padding: 8px 14px; border: 1px solid #767676; background: #fff; font: inherit; }
+      /* No ring at all: the fill is the indicator. */
+      button:focus-visible { outline: none; background: #1d4ed8; color: #fff; }
+    </style>
+  </head>
+  <body>
+    <button type="button">Save changes</button>
+  </body>
+</html>

@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Non-text contrast — border and fill both fail</title>
+    <style>
+      body { margin: 0; padding: 24px; background: #fff; font: 16px system-ui, sans-serif; }
+      /* Border 1.26:1 and fill 1.08:1 on white: neither boundary qualifies, so
+         the best candidate must still be reported as a failure. */
+      button { padding: 10px 16px; border: 1px solid #e1e5eb; border-radius: 6px; background: #f4f5f7; color: #111827; font: inherit; }
+    </style>
+  </head>
+  <body>
+    <button type="button">Continue</button>
+  </body>
+</html>

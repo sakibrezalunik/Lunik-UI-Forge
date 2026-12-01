@@ -36,10 +36,20 @@ test('verifies an external project root from an unrelated working directory', as
   await rm(TMP, { recursive: true, force: true });
 
   const externalProject = path.join(TMP, 'external-app');
-  await mkdir(externalProject, { recursive: true });
+  // The scratch project mirrors the documented layout: the example keeps its
+  // place under examples/, and the shared token stylesheet it links lives at
+  // the project root in knowledge/. Flattening the copy would break that
+  // relative link and produce a 404 the verifier would rightly report.
+  const externalExample = path.join(externalProject, 'examples', 'saas-dashboard');
+  await mkdir(externalExample, { recursive: true });
+  await mkdir(path.join(externalProject, 'knowledge'), { recursive: true });
   for (const file of ['index.html', 'styles.css', 'app.js']) {
-    await copyFile(path.join(EXAMPLE, file), path.join(externalProject, file));
+    await copyFile(path.join(EXAMPLE, file), path.join(externalExample, file));
   }
+  await copyFile(
+    path.join(PROJECT, 'knowledge', 'tokens.css'),
+    path.join(externalProject, 'knowledge', 'tokens.css'),
+  );
 
   await writeFile(
     path.join(externalProject, 'lunik.config.json'),
@@ -52,7 +62,7 @@ test('verifies an external project root from an unrelated working directory', as
         pages: [
           {
             id: 'external-app',
-            path: '/index.html',
+            path: '/examples/saas-dashboard/index.html',
             expect: { selectors: ['h1', '[data-accounts-table]', '#main'] },
           },
         ],
@@ -77,7 +87,7 @@ test('verifies an external project root from an unrelated working directory', as
     await readFile(path.join(externalProject, 'reports', 'latest.json'), 'utf8'),
   );
   assert.equal(report.summary.fail, 0);
-  assert.equal(report.summary.total, 10, 'all ten checks must be reported');
+  assert.equal(report.summary.total, 17, 'all seventeen checks must be reported');
   assert.ok(report.summary.pass >= 8, `expected the checks to run: ${JSON.stringify(report.summary)}`);
   // Two skips are expected and both are explicit: the visual check is disabled
   // (no approved baseline for this project) and no interaction flows are

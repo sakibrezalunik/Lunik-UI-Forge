@@ -37,6 +37,8 @@
     "THIRD-PARTY-NOTICES.md"
   ],
   "scripts": {
+    "tokens": "node tools/generate-tokens.js",
+    "tokens:check": "node tools/generate-tokens.js --check",
     "verify": "node tools/visual-verify.js",
     "verify:strict": "node tools/visual-verify.js --strict",
     "test": "node tests/run.js unit",

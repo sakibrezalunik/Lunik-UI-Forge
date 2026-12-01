@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Focus — mouse only</title>
+    <style>
+      body { margin: 0; padding: 24px; font: 16px system-ui, sans-serif; }
+      button { padding: 8px 14px; border: 1px solid #767676; background: #fff; font: inherit; }
+      /* Backwards: a ring appears for a mouse click, and the keyboard ring is
+         explicitly removed. The check drives Tab, so this must fail. */
+      button:focus { outline: 3px solid #b45309; outline-offset: 2px; }
+      button:focus-visible { outline: none; }
+    </style>
+  </head>
+  <body>
+    <button type="button">Save changes</button>
+  </body>
+</html>

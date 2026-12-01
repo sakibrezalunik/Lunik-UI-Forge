@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Target size — responsive</title>
+    <style>
+      body { margin: 0; padding: 16px; font: 16px system-ui, sans-serif; }
+      .target {
+        display: inline-block;
+        width: 48px;
+        height: 48px;
+        line-height: 48px;
+        text-align: center;
+        background: #1d4ed8;
+        color: #fff;
+        text-decoration: none;
+      }
+      /* Below 600px the two targets shrink to 20 × 20 and sit edge to edge, so
+         their 24px circles overlap. The same page must pass at 800px and fail
+         at 400px without any change to the markup. */
+      @media (max-width: 600px) {
+        .target { width: 20px; height: 20px; line-height: 20px; }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="target" href="#one">1</a><a class="target" href="#two">2</a>
+  </body>
+</html>
