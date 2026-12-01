@@ -67,3 +67,32 @@ test('the CI workflow covers the declared triggers, suites and browser install',
   // The minimum declared in engines must be exercised, not just the latest LTS.
   assert.match(workflow, /'20\.11\.0'/);
 });
+
+test('the CI workflow covers Windows and the current Node line', async () => {
+  const workflow = await loadWorkflow();
+
+  // The declared support surface is Windows and Linux, and the current Node
+  // line must be exercised rather than assumed from the LTS leg.
+  assert.match(workflow, /runs-on:\s*windows-latest/, 'a Windows runner is required');
+  assert.match(workflow, /'24\.x'/, 'the current Node line must be in the unit matrix');
+
+  const windowsJob = workflow.slice(workflow.indexOf('windows:'));
+  assert.match(windowsJob, /npx playwright install chromium/, 'Windows needs the browser too');
+  assert.doesNotMatch(
+    windowsJob,
+    /playwright install --with-deps/,
+    '--with-deps installs Linux system packages and must not be the Windows install command',
+  );
+  assert.match(windowsJob, /npm test\b/, 'Windows must run the unit suite');
+  assert.match(windowsJob, /npm run test:browser/, 'Windows must run the browser suite');
+  assert.match(
+    windowsJob,
+    /upload-artifact@v4/,
+    'a failing Windows run must keep its verification reports',
+  );
+
+  // Approving a baseline is a human action. A workflow that invokes the
+  // approval CLI could turn an unreviewed screenshot into an expected image.
+  assert.doesNotMatch(workflow, /approve-baseline/, 'CI must never invoke the approval CLI');
+  assert.doesNotMatch(workflow, /--confirm\b/, 'CI must never confirm an approval');
+});

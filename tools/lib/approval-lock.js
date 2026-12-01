@@ -34,6 +34,29 @@ export const LOCK_FILENAME = '.approval.lock';
 /** Bounded wait before an approval reports that another one holds the lock. */
 export const DEFAULT_LOCK_TIMEOUT_MS = 15_000;
 
+/**
+ * Errors that mean "the name is busy", not "acquisition is impossible".
+ *
+ * `EEXIST` is the ordinary answer to a second exclusive create. On Windows a
+ * lock file that another process has just unlinked stays in the delete-pending
+ * state for a moment, and `CreateFile(CREATE_NEW)` reports that as `EPERM`
+ * rather than `EEXIST`; `EACCES`/`EBUSY` cover filesystems that report the same
+ * transient window differently. Treating those as fatal aborted a valid
+ * concurrent approval with exit 3 instead of waiting for the name to clear.
+ */
+const RETRYABLE_CREATE_CODES = new Set(['EEXIST', 'EPERM', 'EACCES', 'EBUSY']);
+
+/**
+ * True when a failed exclusive create should be retried as contention.
+ *
+ * Exported so the classification itself has a deterministic regression test:
+ * the EPERM case only appears under load on Windows, which is exactly why it
+ * escaped the suite until a full Node 20 run produced it.
+ */
+export function isRetryableLockError(code) {
+  return RETRYABLE_CREATE_CODES.has(code);
+}
+
 export function lockFileFor(baselinesRoot) {
   return path.join(baselinesRoot, LOCK_FILENAME);
 }
@@ -132,6 +155,7 @@ export async function acquireApprovalLock(
     2,
   )}\n`;
   const deadline = Date.now() + timeoutMs;
+  let lastCreateError = null;
 
   for (;;) {
     try {
@@ -156,7 +180,8 @@ export async function acquireApprovalLock(
         },
       };
     } catch (error) {
-      if (error?.code !== 'EEXIST') throw error;
+      if (!isRetryableLockError(error?.code)) throw error;
+      lastCreateError = error;
     }
 
     const held = await readLock(file);
@@ -167,14 +192,20 @@ export async function acquireApprovalLock(
     }
 
     if (Date.now() >= deadline) {
+      const owner = held
+        ? `Lock owner: PID ${held.pid} on ${held.host ?? '(unknown host)'}` +
+          `${held.startedAt ? `, since ${held.startedAt}` : ''}.`
+        : `No readable owner record exists${lastCreateError ? `; the last create attempt failed with ${lastCreateError.code}` : ''}.`;
       throw new EnvironmentError(
-        `Another approval holds the lock on ${toPosix(file)} and did not release it within ${timeoutMs}ms.`,
+        held
+          ? `Another approval holds the lock on ${toPosix(file)} and did not release it within ${timeoutMs}ms.`
+          : `Could not create the approval lock on ${toPosix(file)} within ${timeoutMs}ms.`,
         [
-          `Lock owner: PID ${held?.pid ?? '(unknown)'} on ${held?.host ?? '(unknown host)'}` +
-            `${held?.startedAt ? `, since ${held.startedAt}` : ''}.`,
-          'Nothing was written. Wait for that approval to finish, then re-run the same command.',
+          owner,
+          'Nothing was written. Wait for any other approval to finish, then re-run the same command.',
           'A crashed approval also leaves this lock: if you can confirm that PID is gone, delete the lock file yourself and re-run.',
           'It is never deleted automatically while the owning process might still be running.',
+          `If no approval is running, check that ${toPosix(path.dirname(file))} is writable.`,
         ],
       );
     }
