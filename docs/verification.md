@@ -40,8 +40,15 @@ A navigation failure aborts the whole page/viewport and produces a single
 | `a11yNames` | The Chromium accessibility tree: controls and images with no name | error |
 | `labels` | Form controls without an associated label; `label[for]` with no target | error |
 | `contrast` | Declared text colour against the resolved background | warning |
+| `nonTextContrast` | Control boundaries and fills against WCAG 1.4.11’s 3:1 minimum | warning |
+| `focusVisible` | The indicator produced by keyboard focus, walking the real Tab order | warning |
 | `links` | Broken same-origin links, unresolved `#fragment`s, placeholder links | error |
 | `elements` | Configured selectors are present, visible, and contain expected text | error |
+| `targetSize` | Rendered pointer targets against WCAG 2.5.8’s 24 × 24 px minimum | warning |
+| `headings` | Heading presence, emptiness, ARIA levels, and outline order | warning |
+| `landmarks` | Main landmark count, repeated landmark names, misplaced banner/contentinfo | warning |
+| `documentMeta` | Page title and document language | warning |
+| `keyboardSemantics` | Keyboard reachability, roles, hidden focusable content, Label in Name | warning |
 | `interactions` | Scripted flows reach the expected DOM state | error |
 | `visual` | Pixel diff against the approved baseline | error |
 
@@ -192,6 +199,185 @@ Checks the `expect.selectors` from the page config: present, visible, and — wh
 `text` is given — containing the expected substring. This catches "the app did
 not boot", which a screenshot can miss when an empty page looks plausible.
 
+### targetSize
+
+Measures every interactive target’s **rendered box in CSS pixels** at the
+current viewport and applies WCAG 2.2 Success Criterion 2.5.8 (Target Size
+(Minimum), AA). Default severity is `warning`.
+
+Candidates are `a[href]`, `button`, `input` (except hidden), `select`, `textarea`,
+`summary`, the interactive ARIA roles, and `[tabindex]` other than `-1`.
+
+A target passes if it is at least `minSize` × `minSize`. Otherwise:
+
+| Situation | Outcome |
+| --- | --- |
+| A 24px-diameter circle centred on the target intersects no other target | **exempt** — the spacing exception |
+| The target is an inline box inside a text flow, its height bounded by the line-height | **exempt** — the inline exception |
+| Neither applies | **violation** — reported with size, nearest target, and distance |
+| Two targets partially overlap | **violation**, named as overlapping |
+| A small control sits inside a larger target | **violation**, flagged `nested` |
+
+Deliberate boundaries:
+
+- A target alone on a page is exempt by spacing even when it is smaller than
+  24px. That is the criterion’s own logic, not a pass on size.
+- Touching is not intersecting: a circle exactly tangent to a neighbouring target
+  does not fail.
+- A checkbox or radio inside a `label` is measured as the label, because that is
+  the area the user actually clicks.
+- `display: none`, `visibility: hidden`, `[inert]`, zero-size boxes, `disabled`,
+  and `aria-disabled="true"` are not targets and are counted separately.
+- The criterion’s “essential” and “user agent control” exceptions cannot be
+  inferred from the DOM. Exclude those controls with
+  `checks.targetSize.ignore` instead of weakening the thresholds.
+- Each configured viewport is measured independently, so a control that grows or
+  shrinks across breakpoints is judged at its real size.
+- A passing run means no measured target broke the rule at the configured
+  viewports. It is not a claim of WCAG conformance.
+
+### nonTextContrast
+
+Measures what identifies a component — its border or its fill — against the
+adjacent background, per WCAG 2.2 SC 1.4.11 (Non-text Contrast, AA). Default
+severity is `warning`.
+
+Every measurement lands in exactly one bucket, and only `fail` is a finding:
+
+| Bucket | Meaning |
+| --- | --- |
+| `pass` | The better of the painted border and the painted fill reaches 3:1 |
+| `fail` | Neither reaches 3:1, with the ratio, the winning paint and the alternatives recorded |
+| `manual` | A gradient, image, translucent ancestor or unsupported colour syntax makes the ratio unmeasurable |
+| `notApplicable` | Disabled controls, text-only controls, and fields with neither border nor fill |
+
+Deliberate boundaries:
+
+- **Either boundary or fill may pass.** Testing only the border would fail a
+  borderless button whose dark fill already distinguishes it.
+- A translucent paint is composited over the resolved ancestor background before
+  measuring; an unparseable ancestor background becomes `manual`, never a guess.
+- Disabled controls are exempt, as the criterion states, and are reported as
+  `notApplicable` rather than silently skipped.
+- Repeated identical findings (fifteen ghost buttons in a table) collapse into one
+  entry with an `occurrences` count; the raw element count stays in `counts`.
+- Icons are measured as graphical objects when their fill is what conveys meaning.
+
+Both bundled examples are measured at desktop, tablet and mobile width. Phase 34
+found 19 boundaries below 3:1 (Northwind 6, Sentinel 13 per viewport), all traced
+to `color.border-strong`. The token was corrected in
+`knowledge/design-tokens.json` and re-measured:
+
+| Theme | Boundary | Previous | New | Worst adjacent surface |
+| --- | --- | --- | --- | --- |
+| light | `border-strong` | `#98a2b3` — 2.36:1 on `bg` | `#7f8899` | 3.15:1 on `surface-muted` |
+| dark | `border-strong` | `#4d5a6d` — 2.54:1 on `surface` | `#62738c` | 3.36:1 on `surface-muted` |
+
+The check runs on the rendered page in whatever theme the page declares, and both
+examples are measured at all three viewports in the theme each ships.
+`tests/unit/design-tokens.test.js` fails if a token change drops the boundary
+below 3:1 on `bg`, `surface` or `surface-muted` in either generated theme, and
+`tests/browser/example-contrast.test.js` re-measures both pages at all three
+viewports.
+
+Neither example ships a theme switch. Flipping `data-theme` is therefore a
+diagnostic of the shared token set, not a supported mode, and the measurement is
+reported as such. With styles settled, the generated control boundaries clear
+3:1 in both themes, but each example's own rail, status and severity colours have
+no counterpart in the other theme: Northwind's alternate dark render leaves 19
+text and 1 non-text finding (chart fill, plan tags, chart-axis text), and
+Sentinel's alternate light render leaves 4–14 text findings (severity and state
+pills, muted text). Those surfaces are deliberately single-theme; making the
+alternate render conformant would be a theme redesign, not a contrast fix. Note
+that Chromium can return stale child colours for one frame after `data-theme`
+changes, so any such measurement must wait for a style flush before reading.
+
+### focusVisible
+
+Presses Tab through the page and inspects the element that actually receives
+focus, so `:focus-visible` is exercised the way a keyboard user exercises it. A
+`focus()` call would not prove the same thing.
+
+| Mechanism | Meaning |
+| --- | --- |
+| `outline` | A painted outline with a non-zero width and non-transparent colour |
+| `box-shadow` | At least one visible shadow layer (a fully transparent shadow does not count) |
+| `paint` | Background, text, or border differs from the unfocused baseline |
+| `none` | Nothing changed — reported as a 2.4.7 defect |
+
+Enforced: 2.4.7 Focus Visible (AA). An indicator that is fully covered by an
+overlay, or cut away entirely by an `overflow: hidden` ancestor, is a 2.4.11
+Focus Not Obscured (Minimum, AA) defect instead. The check does **not** walk the
+remaining 2.4.11 exception cases, which need a human.
+
+Advisory only (2.4.13, AAA): an outline thinner than `minIndicatorThickness`, an
+indicator below `minIndicatorContrast` against the adjacent colour, and an
+indicator that comes from `:focus` rather than `:focus-visible`.
+
+Limits: the walk stops after `maxElements` tab stops (40 by default) so a huge
+page cannot hang the run. An indicator drawn inside a canvas, an SVG overlay or a
+pseudo-element is not visible to `getComputedStyle` and is reported as `none`
+with the usual remediation; treat that as a prompt to look, not as proof.
+
+### headings
+
+Reads the rendered heading structure. The split between defects and
+recommendations is the point of the check:
+
+| Finding | Class | Criterion |
+| --- | --- | --- |
+| Empty heading (no text, label, or image alt) | defect | 1.3.1 (A) |
+| `role="heading"` with no usable `aria-level` | defect | 1.3.1 (A) |
+| No level-1 heading on a page with headings | defect | 1.3.1 / 2.4.1 (A) |
+| Skipped level (`h2` → `h4`) | recommendation | 1.3.1 guidance |
+| More than one `h1` | recommendation | 1.3.1 guidance |
+| Outline starts below `h1` | recommendation | 1.3.1 guidance |
+
+Skipped levels and multiple `h1`s are explicitly *not* WCAG failures, so they are
+reported as advisories and never fail the run. Large bold elements that look like
+headings but are not marked up are listed separately, capped at five, and
+described as low confidence.
+
+### landmarks
+
+| Finding | Class | Criterion |
+| --- | --- | --- |
+| No main landmark | defect | 1.3.1 / 2.4.1 (A) |
+| More than one main landmark | defect | 1.3.1 (A) |
+| Repeated landmarks sharing a name, or any of them unnamed | defect | 1.3.1 (A) |
+| Explicit `banner`/`contentinfo` nested inside sectioning content | defect | 1.3.1 (A) |
+| Main nested inside a sectioning element | recommendation | 1.3.1 guidance |
+
+Repeated regions with *distinct* names pass; the check does not flag the second
+`nav` merely for existing. `header`/`footer` only become banner/contentinfo at the
+page level, which is why the nesting rule reports a role that silently does not
+apply.
+
+### documentMeta
+
+Defects: a missing or empty `<title>` (2.4.2, A) and a missing or empty `lang`
+(3.1.1, A). Advisories: a title that looks like a placeholder, a `lang` tag that
+is not a plausible BCP-47 subtag, a missing charset declaration, and a missing
+viewport declaration. Whether the declared language actually matches the content
+is not verifiable automatically and is stated as such in the evidence.
+
+### keyboardSemantics
+
+| Finding | Class | Criterion |
+| --- | --- | --- |
+| Invalid ARIA role | defect | 4.1.2 (A) |
+| Interactive role with no tab stop | defect | 2.1.1 / 4.1.2 (A) |
+| `onclick` on a non-interactive element with no role | defect | 2.1.1 (A) |
+| Focusable element inside `aria-hidden="true"` | defect | 1.3.1 / 4.1.2 (A) |
+| Accessible name that does not contain the visible label | defect | 2.5.3 (A) |
+| `aria-label` and `aria-labelledby` both present | recommendation | 4.1.2 guidance |
+
+Scope is split so the same element is not reported twice: accessible names belong
+to `a11yNames`, link targets to `links`, label association to `labels`, and focus
+visibility to `focusVisible`. This check can see inline handlers only; a listener
+attached with `addEventListener` is disclosed as manual review, as is whether a
+custom widget implements Enter/Space.
+
 ### interactions
 
 Replays the configured step sequences. Each interaction reloads first so state
@@ -238,6 +424,7 @@ under these conditions:
 | Interactive states | Excluded |
 | Keyboard-focus screenshots | Excluded |
 | Scroll-dependent states | Excluded |
+| Determinism | Two independent runs produce byte-identical PNGs (`tests/browser/screenshot-determinism.test.js`) |
 
 ### What a baseline therefore represents
 
@@ -268,6 +455,28 @@ Extending visual coverage to full-page captures or interaction and
 keyboard-focus states is a **future capability decision**, not something the
 current implementation does. Until such a mode exists and is documented here,
 no baseline may be described as covering them.
+
+### State coverage today
+
+The examples implement six of the seven states a reviewer usually asks about.
+None of them is pixel-compared; each is covered by a behavioural assertion, which
+is what the current architecture supports without a parallel screenshot system.
+
+| State | Northwind | Sentinel | Covered by |
+| --- | --- | --- | --- |
+| Default | yes | yes | Baseline screenshot (once approved) |
+| Hover | yes | yes | Browser tests assert computed styles; no screenshot |
+| Keyboard focus | yes | yes | `focusVisible` Tab walk + `focus-visible.test.js` |
+| Disabled | yes | yes | `interactions` + `keyboard-semantics`; exempt from 1.4.11 |
+| Selected | yes | yes | `interactions` asserts `aria-pressed` / row state |
+| Empty | yes | yes | `interactions` asserts the empty-state block appears |
+| Loading | no | no | Not implemented by either example — nothing to capture |
+| Error | no | no | Not implemented by either example — nothing to capture |
+
+A state screenshot would need its own capture, naming and approval rules, and
+baselines for states that depend on timing or data are exactly the kind of
+unstable comparison this gate avoids. That is a capability decision for a later
+phase, not a silent addition.
 
 ### Approval is a separate, human action
 
@@ -311,7 +520,11 @@ recoverable instead:
    automatically only when it is provably abandoned: same host, and the recorded
    PID no longer exists. A lock from another machine is never reclaimed, because
    its PID cannot be checked here. Nothing deletes a lock that might still be in
-   use.
+   use. A create that fails with a transient busy-name error (`EPERM`, `EACCES`
+   or `EBUSY`, which Windows can report while a just-released lock entry is
+   being removed) is treated as contention and retried within the same timeout;
+   it is never permission to steal the lock. `ENOENT`, `EISDIR` and similar path
+   errors still fail immediately.
 2. **A journal**, `baselines/.approval-journal.json`, written before the first
    replacement. It records the candidate hash, the staged file, the previous
    baseline and archive hashes, the manifest's exact previous text and its own
@@ -364,18 +577,135 @@ power loss:
 
 ```
 reports/<run-id>/
+├── report.html                 interactive report (default)
 ├── report.json                 machine-readable, schemaVersion 1
 ├── report.md                   human-readable summary
+├── junit.xml                   with --report junit or all
+├── lunik.sarif                 with --report sarif or all
+├── assets/expected/<page>/<viewport>.png   approved baseline, copied for comparison
 ├── screenshots/<page>/<viewport>.png
 └── diffs/<page>/<viewport>.png     only when a comparison produced a diff
 ```
 
-`reports/latest.json` and `reports/latest.md` are copies of the most recent run.
-`reports/` is gitignored.
+`reports/latest.html`, `reports/latest.json` and `reports/latest.md` are copies
+of the most recent run, rendered for their own location so their relative image
+links resolve. `reports/` is gitignored.
 
 Each result carries: `pageId`, `pageUrl`, `viewport`, `viewportSize`, `check`,
 `title`, `severity`, `status` (`pass` | `fail` | `warning` | `inconclusive` |
 `skipped`), `message`, `evidence`, `remediation`, `artifacts`, `durationMs`.
+
+## Report formats
+
+`report.json` and `report.md` are always written. Three additional formats are
+selected with `--report <html|junit|sarif|all|none>`; the flag is repeatable and
+accepts a comma-separated list. `html` is the default. `--out <dir>` redirects
+the selected formats to another directory. An unknown format is a usage error
+(exit `2`) raised before a config is loaded or a browser is launched; nothing is
+verified and nothing is written.
+
+The generators are consumers of the in-memory report. They do not re-run a
+check, do not read a previous report, and do not change `schemaVersion`.
+
+### HTML report
+
+One file, inline CSS and JavaScript, images as sibling files. It opens from disk
+with no server and no network access, but it is not a single-file archive: share
+the run directory. Content is rendered into the document, so findings are
+readable with JavaScript disabled; filters, zoom and the theme toggle are
+progressive enhancements. Comparison tabs are radio inputs and therefore work
+from the keyboard and without scripting.
+
+Sections: run identity (tool, browser, Node, platform, colour scheme), result and
+counts, visual comparison summary, accessibility findings, viewports, one
+comparison per page × viewport, findings with affected elements, measurement
+evidence, remediation, and a compact list of passing checks.
+
+Untrusted content is escaped once, at the point of interpolation; no string from
+a page, a check or a configuration is concatenated into markup unescaped. The
+absolute project root is rewritten to `.` in displayed evidence, and only
+artifact paths that resolve to an existing file become image sources. A missing
+image is reported as missing rather than rendered as a broken `<img>`.
+
+### Expected and actual images
+
+The report can only show an expected image when one was approved. It reads
+`baselines/manifest.json`, requires the recorded SHA-256 to match the file, copies
+that one image into `reports/<run-id>/assets/expected/<page>/<viewport>.png`, and
+links it relatively. A mismatch, a missing file, or no entry is shown as an
+explicit state (`No approved baseline` or `Comparison not usable`) and no expected
+image is displayed. Baselines are never created, approved, replaced or deleted by
+report generation.
+
+Comparison views:
+
+- **Side by side**: expected and actual at the same width, each in a scrollable
+  box with zoom controls (25–400%). Aspect ratios are preserved by CSS.
+- **Overlay**: the actual image drawn over the expected one with an opacity
+  slider. Offered only when both images have identical dimensions; a size
+  mismatch is stated instead of overlaying unrelated pixels.
+- **Difference**: the pixelmatch diff image produced by the visual check, or a
+  statement that no diff image exists.
+
+Metrics are taken verbatim from the visual result's evidence: `totalPixels`,
+`diffPixels`, `diffRatio`, `maxDiffRatio` (tolerance), plus the pixel colour
+threshold recorded in the approval and the image dimensions when the check
+reported a size mismatch. Nothing is computed for display that the check did not
+compute; unsupported values are omitted rather than shown as zero.
+
+A difference is a measurement of rendering. It is not a judgement that a change
+is a defect, and it says nothing about accessibility or semantics. Font
+rasterisation, anti-aliasing, text reflow, scrollbars and animation can change
+pixels without a regression. Baselines are tied to the browser build that
+produced them, which is why a browser-version mismatch is `inconclusive` rather
+than a comparison.
+
+### JUnit XML
+
+One `<testsuite>` per page, one `<testcase>` per check × viewport.
+
+| Verification status | JUnit element |
+| --- | --- |
+| `pass` | `<testcase>` |
+| `fail` | `<failure type="failure">` |
+| `warning` | `<testcase>` with `<system-out>` — `<failure type="warning">` only under `--strict` |
+| `inconclusive` | `<error type="inconclusive">` |
+| `skipped` | `<skipped>` |
+
+The document declares one XML 1.0 encoding, escapes `& < > " '`, drops control
+characters XML cannot represent, sums durations, and carries the run's real start
+time as its only timestamp. Repeated generation from the same report produces
+byte-identical XML.
+
+### SARIF 2.1.0
+
+One `run`, one rule per check that appears in the report, one result per
+non-passing or skipped result.
+
+| Verification status | `level` | `kind` |
+| --- | --- | --- |
+| `fail` (error severity) | `error` | `fail` |
+| `warning` | `warning` | `fail` |
+| `inconclusive` | `note` | `review` |
+| `skipped` | `none` | `notApplicable` |
+
+Warnings never become errors, including in a strict run: `--strict` changes the
+run verdict, not the severity of the finding. Passing checks are omitted from
+`results` but their rules remain documented.
+
+Source locations are conservative. A `physicalLocation` is emitted only when the
+page URL is a loopback URL, in which case its path is the artifact URI; no
+`region` is ever written, because the checks interrogate a live DOM and do not
+know a line or column. Element selectors from the check's evidence become
+`logicalLocations` with `kind: "element"`. Artifacts are project-relative URIs;
+absolute paths are not emitted. WCAG references come from `evidence.wcag` when a
+check reports them, otherwise from a documented per-check mapping
+(`properties.wcag`, plus `wcag-*` tags and a `helpUri` where one applies). The
+mapping states which success criteria a check relates to; it is not a conformance
+claim.
+
+No SARIF validator is installed in this repository and none is added, so schema
+conformance was checked structurally rather than by an external validator.
 
 ## Determinism
 

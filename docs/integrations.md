@@ -33,8 +33,9 @@ requests targeting `main`:
 
 | Job | What it does |
 | --- | --- |
-| `unit` | `npm ci` then `npm test`, on Node 20.11.0 (the declared minimum) and 22.x |
+| `unit` | `npm ci` then `npm test`, on Node 20.11.0 (the declared minimum), 22.x and 24.x, on `ubuntu-latest` |
 | `browser` | installs Playwright's Chromium with `--with-deps`, runs `npm run test:browser`, verifies both example applications with `tests/ci.config.json`, then re-runs `--plan` on the shipped default |
+| `windows` | `windows-latest`, Node 22.x: installs Chromium without `--with-deps`, runs `npm test` and `npm run test:browser`, and uploads `reports/` on failure |
 
 The two configurations do different jobs:
 
@@ -43,8 +44,9 @@ The two configurations do different jobs:
   That is the designed first run, not a CI candidate.
 - **`tests/ci.config.json`** is identical except `checks.visual.enabled: false`.
   Every other check keeps its severity, so console, network, overflow, accessible
-  names, labels, contrast, links, expected elements and interactions are all
-  still enforced. Verification reports `54 passed, 6 skipped` and exits `0`.
+  names, labels, text contrast, non-text contrast, focus visibility, headings,
+  landmarks, document metadata, keyboard semantics, links, expected elements and
+  interactions are all still enforced. Verification reports `96 passed, 6 skipped` and exits `0`.
   `tests/unit/ci-config.test.js` fails if the two configurations drift apart.
 
 CI never creates or approves a baseline. Pointing a workflow at the default

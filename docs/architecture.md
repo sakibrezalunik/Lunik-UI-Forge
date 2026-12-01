@@ -5,10 +5,13 @@
 ```
 lunik.config.json          pages, viewports, check settings
 skills/                    agent-facing workflow + machine-readable manifest
-knowledge/                 design intelligence (prose + tokens)
+knowledge/                 design intelligence
+  design-tokens.json       authoritative token source (light + dark)
+  tokens.css               generated from it, committed, linked by both examples
 tools/                     executable audits
   visual-verify.js         verification entry point
   approve-baseline.js      the only writer of baselines/
+  generate-tokens.js       token generator and drift check
   serve.js                 static server for manual inspection
   lib/                     config, server, browser, runner, checks, report, diff, baseline
 tests/                     unit + browser tests, fixtures (pass and fail)
@@ -59,6 +62,29 @@ Tools run as `node tools/visual-verify.js`. No transpile step means no `dist/`
 drift between what is reviewed and what runs, and an agent can read exactly the
 file that executed. Trade-off: no compile-time types. Mitigated with JSDoc,
 `node --check`, and a test suite that asserts behaviour rather than shapes.
+
+### One generated artefact, and it is checked
+
+`knowledge/tokens.css` is the single exception to “no build step”: it is
+generated from `knowledge/design-tokens.json`, and it is committed because both
+examples link it as a plain stylesheet and must work from a fresh checkout with
+no build. That creates the usual generated-file risk — the file could drift from
+its source — so the risk is paid down mechanically instead of by convention:
+`node tools/generate-tokens.js --check` compares the committed text with a fresh
+render, names every divergence by file, variable, expected and actual value, and
+fails CI. It also fails when an example re-declares a token the generated file
+owns, which is how the shared token system stays shared.
+
+Theme selection is a selector contract, not a media query: `:root` is light and
+`html[data-theme="dark"]` is dark. No `prefers-color-scheme` rule is emitted, so
+a host setting cannot silently restyle an application. Each example declares its
+own `data-theme`; neither is forced onto the other.
+
+The token file also carries the accessibility intent that a rendered check alone
+would only notice after a regression: `color.border-strong` must clear 3:1 on
+every themed surface, because it draws control outlines (WCAG 1.4.11).
+`tests/unit/design-tokens.test.js` enforces those pairs, so a surface change that
+makes a boundary unreadable fails the unit suite before a browser run.
 
 ### Playwright, not a custom CDP harness
 

@@ -9,7 +9,7 @@ does not repeat their tables.
 
 | Requirement | Version | Notes |
 | --- | --- | --- |
-| Node.js | ≥ 20.11 | Verified locally on Node 24.21.0; CI also runs the declared minimum, 20.11.0 |
+| Node.js | ≥ 20.11 | Verified locally on Node 20.11.0 (the declared minimum), 22.21.1 and 24.21.0; CI runs all three lines |
 | npm | any recent | Used only to install dependencies |
 | A Chromium-based browser | any current | Playwright's Chromium, or a local Chrome/Edge via `channel` |
 
@@ -63,12 +63,12 @@ node tools/visual-verify.js --plan --page saas-dashboard --viewport mobile
 npm run verify
 ```
 
-On a fresh checkout this exits `1` with **54 passed and 6 failed**. All six
+On a fresh checkout this exits `1` with **96 passed and 6 failed**. All six
 failures are the visual check: two pages × three viewports have no approved
 baseline. Nothing is broken, and no other check should fail.
 
 ```
-FAIL (first run: 6 visual checks await an approved baseline)  54 passed · 6 failed · 0 warnings · 0 inconclusive · 0 skipped
+FAIL (first run: 6 visual checks await an approved baseline)  96 passed · 6 failed · 0 warnings · 0 inconclusive · 0 skipped
 Report: reports/<run-id>/report.md
 Machine-readable: reports/latest.json
 ```

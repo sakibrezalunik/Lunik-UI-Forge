@@ -10,7 +10,7 @@
 
 Lunik UI Forge is a verification layer for interface work. It gives an AI agent
 or a developer a repeatable way to go past “the screenshot looks fine”: render
-the page in a real browser, run ten checks, capture a deterministic screenshot,
+the page in a real browser, run seventeen checks, capture a deterministic screenshot,
 compare it with an approved baseline, and produce evidence for every verdict.
 
 It is not a component library, a design generator, or a screenshot service. It is
@@ -19,7 +19,7 @@ human agreed it should.
 
 > **First release.** Version 0.1.0 is the first implementation of this toolkit.
 > No visual baselines are shipped. On a fresh checkout `npm run verify` reports
-> **54 passed and 6 failed**, and all six failures are the visual check waiting
+> **96 passed and 6 failed**, and all six failures are the visual check waiting
 > for a human-approved baseline. That is the designed first run, not a broken
 > install. See [Baselines are a human decision](#baselines-are-a-human-decision).
 
@@ -29,7 +29,7 @@ human agreed it should.
 
 ## What you get
 
-- **Ten browser checks** with page, viewport, severity, evidence, a suggested
+- **Seventeen browser checks** with page, viewport, severity, evidence, a suggested
   fix, and artifact paths — not a single green/red line.
 - **A real browser and a real origin.** Playwright Chromium loads every page over
   HTTP — from the built-in static server for local `path` pages, or from the URL
@@ -54,14 +54,102 @@ human agreed it should.
 | `a11yNames` | Controls and images with no accessible name, read from the real accessibility tree |
 | `labels` | Form controls without an associated label, and `label[for]` pointing nowhere |
 | `contrast` | WCAG 2.2 AA text contrast, plus an explicit “could not measure” count |
+| `nonTextContrast` | Control boundaries and fills against WCAG 1.4.11’s 3:1, with a separate manual-review bucket |
+| `focusVisible` | Whether keyboard focus produces a visible indicator, walking the real Tab order |
 | `links` | Broken same-origin links, unresolved `#fragment`s, and placeholder links |
 | `elements` | Expected selectors that are missing, hidden, or contain the wrong text |
+| `targetSize` | Pointer targets under WCAG 2.5.8’s 24 × 24 px minimum, honouring the spacing and inline exceptions |
+| `headings` | Missing or empty headings, ARIA headings without a level, and outline order |
+| `landmarks` | Missing or duplicated main landmarks, unnamed repeated regions, misplaced banner/contentinfo |
+| `documentMeta` | Page title and document language, with placeholder and BCP-47 checks as advice |
+| `keyboardSemantics` | Unreachable role-based controls, click-only elements, invalid roles, hidden focusable content, Label in Name |
 | `interactions` | Scripted flows that no longer reach the expected state |
 | `visual` | A screenshot that differs from the approved baseline |
 
 Every result carries the page, viewport, severity, status, evidence, remediation,
 artifacts, and duration. Warnings stay warnings. A check that ran but could not
 produce a trustworthy answer is `inconclusive` — never folded into a pass.
+
+The six accessibility checks added in Phase 34 (`nonTextContrast`, `focusVisible`,
+`headings`, `landmarks`, `documentMeta`, `keyboardSemantics`) also default to
+**warning**. Each one separates what it measured from what it inferred: a control
+over a gradient is reported as needing manual review rather than counted as a
+pass or a failure, and a skipped heading level or a second `<h1>` is listed as a
+recommendation without failing the run. A green result means “no structural
+defect was measured here”, not “this page is WCAG conformant”.
+
+`targetSize` ships as a **warning** at `24` px, not an error. The size rule is
+mechanical, but the spacing and inline exceptions are judgement calls about how
+a control is actually hit; a warning keeps the finding visible without pretending
+the check is authoritative on every design. `--strict` makes warnings fatal when
+a team is ready for that.
+
+Phase 34 used `nonTextContrast` to find 19 control boundaries below 3:1 in the two
+examples — every one traced to the shared `color.border-strong` token. Phase 35
+corrected that token in the JSON source (light `#98a2b3` → `#7f8899`, dark
+`#4d5a6d` → `#62738c`), regenerated `knowledge/tokens.css`, and locked the result
+out with a token-level unit test that checks both generated themes and a browser
+suite that re-measures both examples at three viewports in the theme each ships.
+Both examples now report zero non-text-contrast findings, and `npm run verify` is
+green apart from the six missing baselines it is designed to report.
+
+## Shared design tokens
+
+`knowledge/design-tokens.json` is the authoritative token source. Both example
+applications link one generated stylesheet instead of each declaring their own
+copy of the same palette, scale, and spacing:
+
+```text
+knowledge/design-tokens.json   authoritative: light + dark theme sets
+        │  tools/generate-tokens.js
+        ▼
+knowledge/tokens.css           generated, committed, linked by both examples
+```
+
+```bash
+npm run tokens          # regenerate knowledge/tokens.css
+npm run tokens:check    # fail on drift, naming file, variable, expected and actual
+```
+
+Generation is deterministic and resolves its paths from the repository, not the
+current directory, so `npm run tokens` produces byte-identical output anywhere.
+`tokens:check` fails when the committed CSS is stale, when a variable is missing,
+or when either example re-declares a token the generated file owns. CI runs it on
+every push and pull request.
+
+### Themes
+
+The generated file carries two complete colour sets:
+
+- `:root` — the light set, and therefore the default.
+- `html[data-theme="dark"]` — the dark set.
+
+Each example declares its identity explicitly: Northwind is
+`<html data-theme="light">` and Sentinel is `<html data-theme="dark">`. There is
+deliberately **no `prefers-color-scheme` rule**, so the host operating system
+cannot change an application’s established appearance. Setting `data-theme` to
+the other value switches the whole colour set, and `color-scheme` follows it.
+
+What stays in each example’s own CSS is what is genuinely its own: Northwind’s
+navigation rail, subtle surface, and accent-strong; Sentinel’s darker rail and
+severity palette. Shared values are not duplicated, and a test fails if one is
+added back.
+
+One shared value carries an accessibility contract rather than only a look:
+`--color-border-strong` draws input, button and chip outlines, so it must reach
+WCAG 1.4.11’s 3:1 on every themed surface. `tests/unit/design-tokens.test.js`
+enforces `border-strong` against `bg`, `surface` and `surface-muted` in both
+themes, and also checks that the decorative `border` token stays below that
+threshold so it is never silently promoted to a control outline. Because neither
+example ships a theme switch, flipping `data-theme` is a token-parity
+diagnostic, not a supported mode. Both generated sets are live and their control
+boundaries clear 3:1, but each example's bespoke rail, status and severity
+colours have no counterpart in the other theme: measured with settled styles,
+Northwind's alternate dark render leaves 19 text and 1 non-text finding, and
+Sentinel's alternate light render leaves 4–14 text findings. That is why the
+shipped theme is what the example suites assert, and the alternate-theme
+measurements are recorded in the Phase 35 report rather than presented as a
+passing mode.
 
 ## See it in action
 
@@ -195,7 +283,7 @@ pages, viewports, checks, output locations, and the next command. `npm run verif
 audits both examples at three viewports, and `npm run serve` previews them at
 `http://127.0.0.1:4173`.
 
-The first real verification exits `1` with **54 passed and 6 failed**. All six
+The first real verification exits `1` with **96 passed and 6 failed**. All six
 are `visual` checks reporting *“No approved baseline”* for the two examples at
 three viewports. Nothing else should fail. If another check fails, it is a real
 finding — read `reports/latest.md`.
@@ -259,10 +347,19 @@ node tools/visual-verify.js --strict
 node tools/visual-verify.js --quiet
 node tools/visual-verify.js --config path/to/other.config.json
 node tools/visual-verify.js --root "C:/path with spaces/project"
+node tools/visual-verify.js --report all
+node tools/visual-verify.js --report html,sarif --out review/reports
 ```
 
 `--strict` turns warnings into failures; `--quiet` prints only the final summary.
 The forward-slash Windows path works in PowerShell, `cmd`, and Git Bash.
+
+`--report` selects extra outputs: `html` (the default), `junit`, `sarif`, `all`,
+or `none`. Formats are additive — `report.json` and `report.md` are always
+written. `--out <dir>` writes the selected formats to a directory of your choice
+instead of the run directory; files with the same names are replaced, nothing is
+deleted, and a typo in a format name is a usage error rather than a silent
+omission.
 
 ### Approve and preview
 
@@ -338,18 +435,75 @@ Every field, threshold, and interaction step:
 
 ```text
 reports/<run-id>/
+├── report.html                 interactive report (default)
 ├── report.json                 machine-readable, schemaVersion 1
 ├── report.md                   human-readable summary
+├── junit.xml                   with --report junit or all
+├── lunik.sarif                 with --report sarif or all
+├── assets/expected/<page>/<viewport>.png   approved baseline, copied for comparison
 ├── screenshots/<page>/<viewport>.png
 └── diffs/<page>/<viewport>.png     only when a comparison produced a diff
 ```
 
-`reports/latest.json` and `reports/latest.md` are copies of the newest run.
+`reports/latest.html`, `latest.json` and `latest.md` point at the newest run.
 `reports/` is disposable and git-ignored; `baselines/` is not.
 
 A failed run is meant to be useful without rerunning it: the report names the
 page, viewport, check, severity, observed evidence, a suggested fix, and the
-artifact paths. Start with the screenshot.
+artifact paths. Start with the HTML report.
+
+### The HTML report
+
+`report.html` is one local file with inline CSS and JavaScript. Its images are
+sibling files, so copy the **run directory**, not the HTML file alone, if you
+want to share it. It needs no server and no network access: open it from disk.
+
+It shows the run's result, totals, accessibility findings, viewports, every
+finding with its evidence and suggested fix, and one visual comparison per page
+and viewport. Filters (status, check, page, and a text search) and image zoom are
+progressive enhancements; every finding, and the side-by-side comparison, is in
+the document without JavaScript. The comparison tabs are radio inputs, so they
+work from the keyboard and without scripting.
+
+All content is HTML-escaped, and absolute project paths are rewritten to `.`
+before display, so a report can be attached to a ticket without publishing the
+machine's directory layout.
+
+### Expected versus actual
+
+An "expected" image is shown only when `baselines/manifest.json` holds an
+approval whose recorded SHA-256 still matches the file on disk. The baseline is
+copied once into `reports/<run-id>/assets/expected/`, and the report offers:
+
+- **Side by side** — expected and actual at the same rendered width, with zoom.
+- **Overlay** — the actual image over the expected one, with an opacity slider.
+- **Difference** — the diff image, the changed-pixel count and percentage, the
+  configured tolerance and pixel threshold, and the image dimensions.
+
+A pixel difference describes rendering, not correctness: reflow, font
+rasterisation, anti-aliasing and scrollbars change pixels without a defect, and a
+difference says nothing about accessibility or meaning. An overlay is only shown
+when the two images have identical dimensions.
+
+No approved baselines ship with this repository. On a fresh checkout the report
+honestly shows the captured screenshot with **No approved baseline** and the
+approval command, rather than inventing an expected image. Approving one is a
+separate, human action; `tools/visual-verify.js` never writes to `baselines/`.
+
+### JUnit and SARIF
+
+`junit.xml` is mapped so CI cannot misread it: a `fail` is `<failure>`, an
+`inconclusive` check is `<error>` (it is never a pass), a `skipped` check is
+`<skipped>`, and a `warning` is a passing test with the warning in `<system-out>`
+unless the run used `--strict`.
+
+`lunik.sarif` is SARIF 2.1.0 with one rule per check. A `fail` is level `error`, a
+warning-severity violation stays `warning`, `inconclusive` is `note` with kind
+`review`, and `skipped` is `none`. Element selectors become logical locations;
+no line or column is invented, and a source location is emitted only when the
+page was served from this project. WCAG criteria come from each check's own
+evidence where it reports them. Neither file claims a schema validation it did
+not receive — see [Verification § Report formats](docs/verification.md#report-formats).
 
 ## Baselines are a human decision
 
@@ -384,8 +538,21 @@ scale pinned. It does **not** cover:
 - whether the layout is actually good.
 
 A green visual check means one image still matches an image a human approved.
-It does not mean the interface is correct. The other nine checks cover different
-failure modes; responsive behaviour is covered by the browser test suite.
+It does not mean the interface is correct. The other sixteen checks cover
+different failure modes; responsive behaviour is covered by the browser test
+suite.
+
+Capture is deterministic: motion is frozen, fonts are awaited, the browser
+context pins locale, timezone, colour scheme and device scale, and the image is
+taken before any check or interaction can mutate the page.
+`tests/browser/screenshot-determinism.test.js` proves it by running the verifier
+twice and comparing the SHA-256 of both screenshots. None of the seven
+interactive states (hover, focus, disabled, selected, empty, loading, error) is
+pixel-compared; each example implements default, hover, keyboard focus,
+selected, disabled and empty states, which are exercised by
+`interactions`/`focusVisible` assertions and by the browser suite, and neither
+implements a loading or error state. Adding state screenshots would be a new
+product capability, not a bug fix.
 
 Demonstration baselines are deliberately not shipped, because a baseline is tied
 to the browser build that produced it. The honest first-run state is the point.
@@ -417,10 +584,18 @@ npm run test:all
 it needs Chromium as well. `npm run test:browser` runs the integration suite in
 Chromium; `npm run test:all` runs both.
 
-At version 0.1.0 the suite is **147 unit tests and 91 browser tests (238
+At version 0.1.0 the suite is **220 unit tests and 156 browser tests (376
 total), all passing**. The browser suite includes fixtures that must fail, the
-example dashboards’ interaction coverage, and the full baseline-approval safety
-model.
+example dashboards’ interaction coverage, the full baseline-approval safety
+model, one fixture per `targetSize` decision, focused fixtures for every
+accessibility check (a suppressed focus ring, a ring that only appears for the
+mouse, a clipped and an obscured ring, a borderless control identified by its
+fill, a control over a gradient, valid and broken landmark structures, and
+click-only or mislabelled controls), theme tests that load both examples at
+desktop and mobile width under both host colour schemes, and a Phase 35
+regression suite that re-measures both examples at all three viewports in the
+theme each ships. A determinism test proves two independent verifier runs
+capture byte-identical screenshots.
 
 Both scripts go through `tests/run.js`, which discovers the files and passes
 explicit paths to `node --test`. That keeps `npm test` working on the declared
@@ -429,8 +604,10 @@ identical on Windows and Linux.
 
 ### Continuous integration
 
-`.github/workflows/ci.yml` runs the unit suite on Node 20.11.0 and 22.x, then the
-browser suite and both example applications on Linux.
+`.github/workflows/ci.yml` runs the unit suite on Node 20.11.0, 22.x and 24.x on
+Linux, then the browser suite and both example applications on Linux. One Windows
+job runs both suites on Node 22.x, because rendering is the property that differs
+per operating system; the Linux matrix already covers the Node version axis.
 
 CI uses `tests/ci.config.json`: the default configuration with only the visual
 check disabled, because no baselines are shipped and a pixel comparison on a
@@ -457,6 +634,21 @@ advance.
   failure among the requests that were observed”.
 - **The visual check is narrow by design.** Only the first viewport,
   pre-interaction, with no full-page, hover, focus, or below-the-fold coverage.
+- **`targetSize` is a warning, not a conformance certificate.** It measures the
+  rendered box of every interactive target at each configured viewport and
+  applies 2.5.8’s 24 px rule, spacing exception, and inline exception. The
+  criterion’s “essential” and “user agent control” exceptions cannot be inferred
+  by a machine; exclude those deliberately with `checks.targetSize.ignore`. A
+  passed run means no measured target violated the rule, not that the page is
+  WCAG conformant.
+- **The accessibility checks find structural defects, not conformance.**
+  `focusVisible` presses Tab through the first `maxElements` stops (40 by
+  default) and judges the computed indicator, so a ring drawn by a canvas or an
+  SVG overlay is outside what it can see. `nonTextContrast` measures painted
+  borders and fills; gradients and `opacity` chains are counted as unmeasurable.
+  `keyboardSemantics` can see inline handlers, not `addEventListener`, and cannot
+  tell whether a custom widget actually responds to Enter or Space. Every one of
+  these defaults to `warning` for that reason.
 - **Automated checks do not judge taste.** Hierarchy and appropriateness still
   need a human or the heuristics checklist.
 - **The Claude Code adapter is documented, not executed.** Claude Code was not

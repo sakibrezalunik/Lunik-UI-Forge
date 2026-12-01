@@ -104,6 +104,16 @@ one another. A step has a 2.5 s timeout.
                     "ignore": ["/favicon.ico"],
                     "observationWindowMs": 1000,
                     "pendingTimeoutMs": 2000 },
+  "targetSize":   { "enabled": true,  "severity": "warning",
+                    "minSize": 24, "minSpacing": 24 },
+  "focusVisible": { "enabled": true,  "severity": "warning",
+                    "maxElements": 40, "minIndicatorThickness": 2,
+                    "minIndicatorContrast": 3 },
+  "nonTextContrast":    { "enabled": true, "severity": "warning" },
+  "headings":           { "enabled": true, "severity": "warning" },
+  "landmarks":          { "enabled": true, "severity": "warning" },
+  "documentMeta":       { "enabled": true, "severity": "warning" },
+  "keyboardSemantics":  { "enabled": true, "severity": "warning" },
   "visual":       { "enabled": true,  "severity": "error",
                     "maxDiffRatio": 0.001, "pixelThreshold": 0.1 }
 } }
@@ -152,6 +162,39 @@ The worst case for one page/viewport is `observationWindowMs +
 pendingTimeoutMs` (3 s with the defaults), and it is only paid when the page has
 configured interactions. See
 [verification.md](verification.md#network) for the semantics and the limitation.
+
+### Target size thresholds
+
+| Key | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `minSize` | number > 0 | `24` | Minimum width and height of a pointer target, in CSS pixels |
+| `minSpacing` | number > 0 | `24` | Diameter of the exclusion circle used by the spacing exception |
+| `ignore` | string[] | `[]` | CSS selectors for controls that are genuinely exempt (“essential” or unmodified user-agent controls) |
+
+`targetSize` defaults to `warning`. The 24px rule itself is mechanical, but the
+spacing and inline exceptions depend on how a control is actually hit, so a
+violation is a finding to review rather than an automatic release blocker. Pass
+`--strict` to make warnings fail the run.
+
+### Accessibility thresholds
+
+| Key | Type | Default | Allowed | Meaning |
+| --- | --- | --- | --- | --- |
+| `maxElements` | integer | `40` | `1`–`200` | Maximum number of Tab stops the focus walk inspects |
+| `minIndicatorThickness` | number | `2` | `0`–`10` | Outline width below which 2.4.13 advice is raised, in CSS pixels |
+| `minIndicatorContrast` | number | `3` | `1`–`21` | Indicator contrast below which 2.4.13 advice is raised |
+
+All six accessibility checks (`nonTextContrast`, `focusVisible`, `headings`,
+`landmarks`, `documentMeta`, `keyboardSemantics`) ship as `warning`. Two of the
+thresholds above only change advisory output: they can never turn a pass into a
+failure, because WCAG 2.4.13 is AAA. `maxElements` bounds the cost of the Tab walk
+on very large pages; the report states how many stops were reached, so a capped
+walk is visible rather than silent.
+
+The other four have no thresholds on purpose. Their rules are structural and
+binary, and the uncertain part — whether a region is the *right* region, whether
+a title is *specific* enough, whether a declared language matches the text — is
+reported as manual review or as an advisory instead of being tuned with numbers.
 
 ### Visual thresholds
 
