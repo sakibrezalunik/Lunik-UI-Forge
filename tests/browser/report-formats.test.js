@@ -175,7 +175,11 @@ test('the report opens from file:// and is readable with JavaScript disabled', a
   const page = await context.newPage();
   await page.goto(pathToFileURL(file).href);
 
-  assert.match(await page.locator('h1').textContent(), /Lunik UI Forge|tests/);
+  // The title is the project directory's name (tools/visual-verify.js passes
+  // `path.basename(root)` to the reporter). Asserting the literal "Lunik UI Forge"
+  // tied this test to one checkout path and failed on every CI runner, whose
+  // workspace is .../Lunik-UI-Forge. Compare against the real name instead.
+  assert.equal(await page.locator('h1').textContent(), path.basename(PROJECT));
   await assert.doesNotReject(
     page.getByRole('heading', { name: 'Findings', exact: true }).waitFor(),
   );
