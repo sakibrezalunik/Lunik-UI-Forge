@@ -100,6 +100,9 @@ async function main() {
     const child = spawn(process.execPath, ['--test', ...forwarded, ...files], {
       stdio: 'inherit',
       cwd: process.cwd(),
+      // Labels the directory tests/lib/scratch.js preserves a failing file's
+      // diagnostics in: artifacts/ci-failure/<suite>/<run-id>/.
+      env: { ...process.env, LUNIK_TEST_SUITE: suiteName },
     });
 
     child.on('error', reject);

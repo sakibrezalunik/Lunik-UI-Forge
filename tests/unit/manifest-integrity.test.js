@@ -15,6 +15,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { cleanupScratch } from '../lib/scratch.js';
 import { PNG } from 'pngjs';
 import {
   manifestFileFor,
@@ -83,7 +84,7 @@ before(async () => {
 });
 
 after(async () => {
-  await rm(WORK, { recursive: true, force: true });
+  cleanupScratch(WORK);
 });
 
 test('1. a manifest whose fingerprint matches the image is trusted', async () => {

@@ -9,10 +9,11 @@
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { cleanupScratch } from '../lib/scratch.js';
 import { RUN_ID_PATTERN, assertRunId, isRunId, makeRunId } from '../../tools/lib/report.js';
 import { ConfigError } from '../../tools/lib/config.js';
 
@@ -79,7 +80,7 @@ before(async () => {
 });
 
 after(async () => {
-  await rm(TMP, { recursive: true, force: true });
+  cleanupScratch(TMP);
 });
 
 test('makeRunId always produces a value the validator accepts', () => {

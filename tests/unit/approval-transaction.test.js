@@ -2,7 +2,7 @@
  * Phase 19 — approval transactions: locking, atomic writes, journal recovery.
  *
  * Every test here runs the real CLI as a child process against a throwaway
- * baseline root under `tests/.tmp-txn/`. Nothing touches the project's real
+ * baseline root under `tests/.tmp-test/txn/`. Nothing touches the project's real
  * `baselines/`, which contains no manifest and no approved image.
  *
  * Failure injection uses one gated seam (`LUNIK_APPROVAL_FAULT`, see
@@ -19,16 +19,17 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { cleanupScratch } from '../lib/scratch.js';
 import { PNG } from 'pngjs';
 import { writeJsonAtomic } from '../../tools/lib/fs-utils.js';
 
 const PROJECT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const TMP = path.join(PROJECT, 'tests', '.tmp-txn');
+const TMP = path.join(PROJECT, 'tests', '.tmp-test/txn');
 const RUN_A = '2026-11-18T10-00-00-000Z';
 const RUN_B = '2026-11-18T11-00-00-000Z';
 
 after(async () => {
-  await rm(TMP, { recursive: true, force: true });
+  cleanupScratch(TMP);
 });
 
 function png(width, height, rgb) {
@@ -73,8 +74,8 @@ async function fixture(name, { pages = ['test-page'] } = {}) {
   await rm(root, { recursive: true, force: true });
   const config = {
     viewports: [{ name: 'desktop', width: 1440, height: 900 }],
-    reportsDir: `tests/.tmp-txn/${name}/reports`,
-    baselinesDir: `tests/.tmp-txn/${name}/baselines`,
+    reportsDir: `tests/.tmp-test/txn/${name}/reports`,
+    baselinesDir: `tests/.tmp-test/txn/${name}/baselines`,
     checks: { visual: { enabled: true, severity: 'error', maxDiffRatio: 0.001, pixelThreshold: 0.1 } },
     pages: pages.map((id) => ({ id, path: '/tests/fixtures/pass/index.html', expect: { selectors: ['h1'] } })),
   };
@@ -98,7 +99,7 @@ function args(root, page, extra) {
   return [
     'tools/approve-baseline.js',
     '--config',
-    `tests/.tmp-txn/${path.basename(root)}/config.json`,
+    `tests/.tmp-test/txn/${path.basename(root)}/config.json`,
     '--page',
     page,
     '--viewport',
@@ -184,7 +185,7 @@ test('the first approval commits and leaves no lock, journal or staged file', as
   const root = await fixture('first');
   const result = await approved(root);
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.stdout, /Approved: tests\/\.tmp-txn\/first\/baselines\/test-page\/desktop\.png/);
+  assert.match(result.stdout, /Approved: tests\/\.tmp-test\/txn\/first\/baselines\/test-page\/desktop\.png/);
 
   const entry = (await readManifest(root)).entries['test-page/desktop'];
   assert.equal(entry.runId, RUN_A);

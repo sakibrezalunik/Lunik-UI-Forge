@@ -9,10 +9,11 @@
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { cleanupScratch } from '../lib/scratch.js';
 import {
   ConfigError,
   VIEWPORT_NAME_PATTERN,
@@ -68,7 +69,7 @@ before(async () => {
 
 after(async () => {
   // Only this file's artefacts: browser tests run in parallel and share .tmp-test.
-  await rm(TMP, { recursive: true, force: true });
+  cleanupScratch(TMP);
 });
 
 test('a valid configuration loads and merges over the defaults', async () => {

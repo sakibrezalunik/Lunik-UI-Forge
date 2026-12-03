@@ -13,10 +13,11 @@
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { cleanupScratch } from '../lib/scratch.js';
 
 const PROJECT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const TMP = path.join(PROJECT, 'tests', '.tmp-test', 'interaction-errors');
@@ -121,7 +122,7 @@ before(async () => {
 });
 
 after(async () => {
-  await rm(TMP, { recursive: true, force: true });
+  cleanupScratch(TMP);
 });
 
 test('the fixture page loads without console or network errors', async () => {

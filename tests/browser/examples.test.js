@@ -5,10 +5,11 @@
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { cleanupScratch } from '../lib/scratch.js';
 import { chromium } from 'playwright';
 import { startStaticServer } from '../../tools/lib/server.js';
 
@@ -81,7 +82,7 @@ after(async () => {
   await context?.close().catch(() => {});
   await browser?.close().catch(() => {});
   await server?.close().catch(() => {});
-  await rm(TMP, { recursive: true, force: true });
+  cleanupScratch(TMP);
 });
 
 test('the scroll container can be reached with the keyboard', async () => {

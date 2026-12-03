@@ -12,10 +12,11 @@
  */
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { cleanupScratch } from '../lib/scratch.js';
 
 const PROJECT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const TMP = path.join(PROJECT, 'tests', '.tmp-test', 'launch-failure');
@@ -88,7 +89,7 @@ before(async () => {
 });
 
 after(async () => {
-  await rm(TMP, { recursive: true, force: true });
+  cleanupScratch(TMP);
 });
 
 test('a browser launch failure exits 3 and does not leave the process alive', async () => {

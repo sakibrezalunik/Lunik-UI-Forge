@@ -8,10 +8,11 @@
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdir, readFile, rm } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { cleanupScratch } from '../lib/scratch.js';
 
 const PROJECT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const TMP = path.join(PROJECT, 'tests', '.tmp-test');
@@ -86,12 +87,13 @@ before(async () => {
 });
 
 after(async () => {
-  // Remove only this file's artefacts: test files run in parallel and share the
-  // scratch directory.
-  for (const target of [CONFIG_BOTH, CONFIG_PASS, CONFIG_MISSING_ROUTE]) {
-    await rm(path.join(PROJECT, target), { force: true });
-  }
-  await rm(path.join(PROJECT, REPORTS), { recursive: true, force: true });
+  // Only this file's artefacts: test files run in parallel and share the scratch
+  // directory, so each file registers just its own paths. The shared cleanup
+  // deletes them after a green run and preserves them after a red one.
+  cleanupScratch(
+    ...[CONFIG_BOTH, CONFIG_PASS, CONFIG_MISSING_ROUTE].map((target) => path.join(PROJECT, target)),
+    path.join(PROJECT, REPORTS),
+  );
 });
 
 test('a healthy fixture page passes every enabled check', async () => {

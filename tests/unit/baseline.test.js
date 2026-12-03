@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { cleanupScratch } from '../lib/scratch.js';
 import {
   baselineFileFor,
   entryKey,
@@ -35,7 +36,7 @@ async function tempRoot() {
 }
 
 after(async () => {
-  await rm(WORK, { recursive: true, force: true });
+  cleanupScratch(WORK);
 });
 
 test('baseline paths are deterministic and slug-based', () => {

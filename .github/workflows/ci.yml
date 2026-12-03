@@ -94,10 +94,12 @@ jobs:
         run: node tools/visual-verify.js --plan
 
       # `reports/` only exists after the example-verification step below, which is
-      # skipped when an earlier step fails. The test suites write their output under
-      # `tests/.tmp-test/` instead, so both trees are uploaded: `reports/` holds the
-      # example verification, and the temp tree holds whatever a failing test left
-      # behind. `warn` reports an empty upload in the log rather than passing
+      # skipped when an earlier step fails. A failing test file instead leaves a
+      # copy of its reports, screenshots and fixtures in `artifacts/ci-failure/`:
+      # tests/lib/scratch.js deletes test scratch on a green run and preserves a
+      # narrow, filtered allowlist on a red one. `tests/.tmp-test/` is kept as a
+      # fallback for the case where preservation itself failed and left the scratch
+      # in place. `warn` reports an empty upload in the log rather than passing
       # silently, which is how the first hosted failure produced no evidence.
       - name: Upload verification reports on failure
         if: failure()
@@ -106,6 +108,7 @@ jobs:
           name: verification-reports
           path: |
             reports/
+            artifacts/ci-failure/
             tests/.tmp-test/
           if-no-files-found: warn
           retention-days: 7
@@ -134,9 +137,11 @@ jobs:
         run: npm test
       - name: Browser and integration tests
         run: npm run test:browser
-      # Both suites write under `tests/.tmp-test/`; this job has no step that writes
-      # `reports/` at all, so the temp tree is the only diagnostic artifact it can
-      # produce. `warn` keeps an empty upload visible instead of silent.
+      # Neither suite writes `reports/` in this job, so `artifacts/ci-failure/` is
+      # the diagnostic artifact it produces: tests/lib/scratch.js preserves the
+      # failing file's reports, screenshots and fixtures there. `tests/.tmp-test/`
+      # is the fallback for a run whose preservation could not complete. `warn`
+      # keeps an empty upload visible instead of silent.
       - name: Upload verification reports on failure
         if: failure()
         uses: actions/upload-artifact@v4
@@ -144,6 +149,7 @@ jobs:
           name: verification-reports-windows
           path: |
             reports/
+            artifacts/ci-failure/
             tests/.tmp-test/
           if-no-files-found: warn
           retention-days: 7

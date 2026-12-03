@@ -9,10 +9,11 @@
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { cleanupScratch } from '../lib/scratch.js';
 import { chromium } from 'playwright';
 
 const PROJECT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -79,9 +80,8 @@ before(async () => {
 
 after(async () => {
   await browser?.close();
-  await rm(path.join(PROJECT, CONFIG), { force: true });
-  await rm(path.join(PROJECT, REPORTS), { recursive: true, force: true });
-  await rm(path.join(PROJECT, OUT), { recursive: true, force: true });
+  // Deleted after a green run, preserved under artifacts/ci-failure/ after a red one.
+  cleanupScratch(path.join(PROJECT, CONFIG), path.join(PROJECT, REPORTS), path.join(PROJECT, OUT));
 });
 
 test('a real verification run writes html, junit and sarif reporting the same result', async () => {

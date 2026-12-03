@@ -15,15 +15,16 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { cleanupScratch } from '../lib/scratch.js';
 import { PNG } from 'pngjs';
 
 const PROJECT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const TMP = path.join(PROJECT, 'tests', '.tmp-determinism');
-const TMP_REL = 'tests/.tmp-determinism';
+const TMP = path.join(PROJECT, 'tests', '.tmp-test/determinism');
+const TMP_REL = 'tests/.tmp-test/determinism';
 // A small, static fixture keeps this proof cheap: the point is the capture
 // pipeline, and the browser suite already loads both examples elsewhere. Two
 // extra full-page example runs would add contention to the parallel suite.
@@ -31,7 +32,7 @@ const VIEWPORT = { name: 'desktop', width: 240, height: 200 };
 const PAGE_PATH = '/tests/fixtures/screenshot-timing/index.html';
 
 after(async () => {
-  await rm(TMP, { recursive: true, force: true });
+  cleanupScratch(TMP);
 });
 
 async function runOnce(label) {

@@ -7,7 +7,7 @@
  * run-B baseline on disk. That is the exact state recovery has to reason about.
  *
  * Nothing here touches the project's real `baselines/`; every fixture lives
- * under `tests/.tmp-txn-hardening/` and is removed afterwards.
+ * under `tests/.tmp-test/txn-hardening/` and is removed afterwards.
  *
  * R1 — no journal-provided path is trusted: baseline and manifest paths must be
  *      exactly the paths derived from the trusted root and validated identity;
@@ -25,17 +25,18 @@ import { mkdir, readFile, readdir, rm, stat, unlink, writeFile } from 'node:fs/p
 import path from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { cleanupScratch } from '../lib/scratch.js';
 import { PNG } from 'pngjs';
 import { EnvironmentError } from '../../tools/lib/errors.js';
 import { restoreFromJournal } from '../../tools/lib/approval-transaction.js';
 
 const PROJECT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const TMP = path.join(PROJECT, 'tests', '.tmp-txn-hardening');
+const TMP = path.join(PROJECT, 'tests', '.tmp-test/txn-hardening');
 const RUN_A = '2026-11-18T10-00-00-000Z';
 const RUN_B = '2026-11-18T11-00-00-000Z';
 
 after(async () => {
-  await rm(TMP, { recursive: true, force: true });
+  cleanupScratch(TMP);
 });
 
 function png(width, height, rgb) {
@@ -75,8 +76,8 @@ async function fixture(name) {
   await rm(root, { recursive: true, force: true });
   const config = {
     viewports: [{ name: 'desktop', width: 1440, height: 900 }],
-    reportsDir: `tests/.tmp-txn-hardening/${name}/reports`,
-    baselinesDir: `tests/.tmp-txn-hardening/${name}/baselines`,
+    reportsDir: `tests/.tmp-test/txn-hardening/${name}/reports`,
+    baselinesDir: `tests/.tmp-test/txn-hardening/${name}/baselines`,
     checks: { visual: { enabled: true, severity: 'error', maxDiffRatio: 0.001, pixelThreshold: 0.1 } },
     pages: [{ id: 'test-page', path: '/tests/fixtures/pass/index.html', expect: { selectors: ['h1'] } }],
   };
@@ -97,7 +98,7 @@ async function fixture(name) {
   return root;
 }
 
-const configPath = (root) => `tests/.tmp-txn-hardening/${path.basename(root)}/config.json`;
+const configPath = (root) => `tests/.tmp-test/txn-hardening/${path.basename(root)}/config.json`;
 const baselinePath = (root) => path.join(root, 'baselines', 'test-page', 'desktop.png');
 const manifestPath = (root) => path.join(root, 'baselines', 'manifest.json');
 const journalPath = (root) => path.join(root, 'baselines', '.approval-journal.json');

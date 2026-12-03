@@ -4,10 +4,11 @@
  * and must never yield (let alone write) a path outside the baseline root.
  */
 import assert from 'node:assert/strict';
-import { mkdir, readdir, rm, stat } from 'node:fs/promises';
+import { mkdir, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { cleanupScratch } from '../lib/scratch.js';
 import { archiveFileFor, baselineFileFor, resolveInside } from '../../tools/lib/baseline.js';
 import { ConfigError } from '../../tools/lib/config.js';
 
@@ -43,7 +44,7 @@ before(async () => {
 
 after(async () => {
   // Only this file's artefacts: test files run in parallel and share .tmp-test.
-  await rm(TMP, { recursive: true, force: true });
+  cleanupScratch(TMP);
 });
 
 test('valid identifiers resolve to the documented locations', () => {

@@ -9,14 +9,15 @@
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { cleanupScratch } from '../lib/scratch.js';
 import { PNG } from 'pngjs';
 
 const PROJECT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const TMP = path.join(PROJECT, 'tests', '.tmp-screenshot-timing');
+const TMP = path.join(PROJECT, 'tests', '.tmp-test/screenshot-timing');
 const PAGE = {
   id: 'timing',
   path: '/tests/fixtures/screenshot-timing/index.html',
@@ -30,7 +31,7 @@ const PAGE = {
 };
 
 after(async () => {
-  await rm(TMP, { recursive: true, force: true });
+  cleanupScratch(TMP);
 });
 
 function checks(visualEnabled) {
@@ -58,8 +59,8 @@ function checks(visualEnabled) {
 
 async function runWithVisual(visualEnabled) {
   await mkdir(TMP, { recursive: true });
-  const reportsDir = `tests/.tmp-screenshot-timing/reports-${visualEnabled ? 'enabled' : 'disabled'}`;
-  const baselinesDir = `tests/.tmp-screenshot-timing/baselines-${visualEnabled ? 'enabled' : 'disabled'}`;
+  const reportsDir = `tests/.tmp-test/screenshot-timing/reports-${visualEnabled ? 'enabled' : 'disabled'}`;
+  const baselinesDir = `tests/.tmp-test/screenshot-timing/baselines-${visualEnabled ? 'enabled' : 'disabled'}`;
   const configPath = path.join(TMP, `config-${visualEnabled ? 'enabled' : 'disabled'}.json`);
 
   await writeFile(

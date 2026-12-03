@@ -10,10 +10,11 @@
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { appendFile, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { cleanupScratch } from '../lib/scratch.js';
 import { PNG } from 'pngjs';
 import { sha256File } from '../../tools/lib/fs-utils.js';
 
@@ -135,11 +136,14 @@ async function cloneRunWithChangedPixel(sourceRunId, targetRunId) {
 }
 
 after(async () => {
-  // Remove only this file's artefacts: test files run in parallel and share the
-  // scratch directory.
-  await rm(path.join(PROJECT, CONFIG), { force: true });
-  await rm(path.join(PROJECT, REPORTS), { recursive: true, force: true });
-  await rm(path.join(PROJECT, BASELINES), { recursive: true, force: true });
+  // Only this file's artefacts: test files run in parallel and share the scratch
+  // directory. The shared cleanup deletes them after a green run and preserves
+  // them after a red one.
+  cleanupScratch(
+    path.join(PROJECT, CONFIG),
+    path.join(PROJECT, REPORTS),
+    path.join(PROJECT, BASELINES),
+  );
 });
 
 test('verification captures screenshots but never writes a baseline', async () => {

@@ -14,13 +14,14 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { cleanupScratch } from '../lib/scratch.js';
 
 const PROJECT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const CLI = path.join(PROJECT, 'tools', 'visual-verify.js');
-const TMP = path.join(PROJECT, 'tests', '.tmp-path-resolution');
+const TMP = path.join(PROJECT, 'tests', '.tmp-test/path-resolution');
 
 after(async () => {
-  await rm(TMP, { recursive: true, force: true });
+  cleanupScratch(TMP);
 });
 
 /** Run the CLI from a working directory that is not the project root. */

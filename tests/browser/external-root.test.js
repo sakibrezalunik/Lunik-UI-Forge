@@ -13,14 +13,15 @@ import { copyFile, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises
 import path from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { cleanupScratch } from '../lib/scratch.js';
 
 const PROJECT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const CLI = path.join(PROJECT, 'tools', 'visual-verify.js');
 const EXAMPLE = path.join(PROJECT, 'examples', 'saas-dashboard');
-const TMP = path.join(PROJECT, 'tests', '.tmp-external-root');
+const TMP = path.join(PROJECT, 'tests', '.tmp-test/external-root');
 
 after(async () => {
-  await rm(TMP, { recursive: true, force: true });
+  cleanupScratch(TMP);
 });
 
 async function exists(target) {

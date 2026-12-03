@@ -14,6 +14,9 @@ baselines/**
 # Scratch space used by the test suite
 tests/.tmp-test/
 
+# Diagnostics kept from a failing test run; uploaded by CI, never committed
+artifacts/
+
 # Temporary files and caches
 *.tmp
 .cache/

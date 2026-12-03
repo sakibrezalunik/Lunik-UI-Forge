@@ -11,14 +11,15 @@ import { mkdir, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { cleanupScratch } from '../lib/scratch.js';
 import { PNG } from 'pngjs';
 
 const PROJECT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const TMP = path.join(PROJECT, 'tests', '.tmp-cli-usage');
+const TMP = path.join(PROJECT, 'tests', '.tmp-test/cli-usage');
 const RUN = '2026-11-18T12-00-00-000Z';
 
 after(async () => {
-  await rm(TMP, { recursive: true, force: true });
+  cleanupScratch(TMP);
 });
 
 function run(args) {
@@ -106,8 +107,8 @@ test('the printed approval command is copy-pasteable with a custom --config', as
     `${JSON.stringify(
       {
         viewports: [{ name: 'desktop', width: 40, height: 40 }],
-        reportsDir: 'tests/.tmp-cli-usage/reports',
-        baselinesDir: 'tests/.tmp-cli-usage/baselines',
+        reportsDir: 'tests/.tmp-test/cli-usage/reports',
+        baselinesDir: 'tests/.tmp-test/cli-usage/baselines',
         pages: [{ id: 'demo', path: '/tests/fixtures/pass/index.html' }],
       },
       null,
@@ -118,7 +119,7 @@ test('the printed approval command is copy-pasteable with a custom --config', as
   const dry = run([
     'tools/approve-baseline.js',
     '--config',
-    'tests/.tmp-cli-usage/config.json',
+    'tests/.tmp-test/cli-usage/config.json',
     '--page',
     'demo',
     '--viewport',
@@ -128,7 +129,7 @@ test('the printed approval command is copy-pasteable with a custom --config', as
 
   const printed = /^ {2}(node tools\/approve-baseline\.js.*)$/m.exec(dry.stdout)?.[1];
   assert.ok(printed, `the dry run must print the approval command:\n${dry.stdout}`);
-  assert.match(printed, /--config tests\/\.tmp-cli-usage\/config\.json/);
+  assert.match(printed, /--config tests\/\.tmp-test\/cli-usage\/config\.json/);
 
   // Run exactly what was printed. The fixture paths contain no spaces, so a
   // whitespace split reproduces the shell command without a shell.
