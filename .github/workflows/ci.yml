@@ -47,6 +47,13 @@ jobs:
       # that has never downloaded Playwright's browsers.
       - run: npx playwright install --with-deps chromium
       - run: npm test
+        env:
+          # Phase 38.4, temporary: arm the controlled failure probe on the exact
+          # verification branch and only on the 20.11.0 matrix leg, so one genuine
+          # test failure proves the hosted failure-upload path end to end. The
+          # probe itself also requires a push event, Linux and Node 20.11.0, and it
+          # stays inert without this flag, so every other leg is unaffected.
+          LUNIK_PHASE_38_4_PROBE: ${{ github.ref == 'refs/heads/verification/phase-38.4-failure-artifact' && matrix.node == '20.11.0' && '1' || '0' }}
 
   browser:
     name: Browser tests and example verification
