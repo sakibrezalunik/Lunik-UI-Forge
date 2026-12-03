@@ -1,8 +1,12 @@
 name: CI
 
 on:
+  # Phase 38.4, temporary: `verification/phase-38.4-failure-artifact` is added so
+  # this workflow can be exercised once on the temporary verification branch. The
+  # branch is never merged, so main's behaviour is unchanged; the entry goes away
+  # with the branch. `pull_request` still targets main only.
   push:
-    branches: [main]
+    branches: [main, verification/phase-38.4-failure-artifact]
   pull_request:
     branches: [main]
 
