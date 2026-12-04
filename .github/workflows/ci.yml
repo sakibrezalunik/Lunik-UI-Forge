@@ -77,6 +77,12 @@ jobs:
             reports/
             artifacts/ci-failure/
             tests/.tmp-test/
+          # Preserved files keep their project-relative path inside the run
+          # directory, and that path starts with the dot directory
+          # `tests/.tmp-test/`. upload-artifact@v4 skips dot-prefixed segments by
+          # default: the step reports success while shipping only SUMMARY.txt and
+          # silently dropping the diagnostic files themselves.
+          include-hidden-files: true
           if-no-files-found: warn
           retention-days: 7
 

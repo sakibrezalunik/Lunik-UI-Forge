@@ -30,7 +30,9 @@ async function loadWorkflow() {
  * @param {string} name job id, e.g. "unit"
  */
 function jobBlock(workflow, name) {
-  const lines = workflow.split('\n');
+  // Windows runners check the workflow out with CRLF, so the split has to be
+  // line-ending agnostic or every exact match below misses.
+  const lines = workflow.split(/\r?\n/);
   const start = lines.findIndex((line) => line === `  ${name}:`);
   assert.notStrictEqual(start, -1, `the workflow should define a "${name}" job`);
 
@@ -50,7 +52,7 @@ function uploadStep(job) {
   const marker = '- name: Upload verification reports on failure';
   const at = job.indexOf(marker);
   if (at === -1) return null;
-  const rest = job.slice(at).split('\n');
+  const rest = job.slice(at).split(/\r?\n/);
   const out = [rest[0]];
   for (const line of rest.slice(1)) {
     // The step ends at the next step or at the end of the job block.
@@ -167,6 +169,16 @@ test('a failing Ubuntu unit run uploads its preserved diagnostics', async () => 
     'the unit artifact name must be unique per matrix leg',
   );
 
+  // The preserved tree is written under <run>/tests/.tmp-test/<registered path>/,
+  // and upload-artifact@v4 skips dot-prefixed segments unless this is set. Without
+  // it the upload succeeds while shipping only SUMMARY.txt — the marker itself is
+  // silently dropped, which is exactly the evidence this upload exists to carry.
+  assert.match(
+    step,
+    /include-hidden-files:\s*true/,
+    'the hidden tests/.tmp-test segment must be included, or the marker is dropped',
+  );
+
   // It has to follow the failing step, or a failed npm test would end the job
   // before it could run.
   assert.ok(
@@ -174,9 +186,10 @@ test('a failing Ubuntu unit run uploads its preserved diagnostics', async () => 
     'the upload must come after the unit test step',
   );
 
-  // Exactly one upload in this job: the brief was one step, not two mechanisms.
+  // Exactly one upload in this job: one step, not two mechanisms. Only `uses:`
+  // lines count, so prose in a comment cannot satisfy or break this.
   assert.equal(
-    unit.match(/upload-artifact@/g)?.length,
+    unit.match(/uses:\s*actions\/upload-artifact@/g)?.length,
     1,
     'the unit job should have exactly one artifact upload',
   );
