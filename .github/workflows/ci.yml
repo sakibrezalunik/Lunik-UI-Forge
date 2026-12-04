@@ -59,6 +59,27 @@ jobs:
           # stays inert without this flag, so every other leg is unaffected.
           LUNIK_PHASE_38_4_PROBE: ${{ github.ref == 'refs/heads/verification/phase-38.4-failure-artifact' && matrix.node == '20.11.0' && '1' || '0' }}
 
+      # A failing unit run writes its diagnostics exactly like the other suites:
+      # tests/lib/scratch.js copies the failing file's reports, fixtures and
+      # summary to `artifacts/ci-failure/unit/<run-id>/` and deletes the scratch on
+      # a green run. Without this step that directory is written on the runner and
+      # then thrown away with it, so a red unit leg produced no evidence at all.
+      # `tests/.tmp-test/` is the fallback for a run whose preservation could not
+      # complete, and `warn` keeps an empty upload visible in the log.
+      - name: Upload verification reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          # The unit job is a matrix, so the name carries the Node leg; artifacts
+          # from different legs must not collide.
+          name: verification-reports-unit-${{ matrix.node }}
+          path: |
+            reports/
+            artifacts/ci-failure/
+            tests/.tmp-test/
+          if-no-files-found: warn
+          retention-days: 7
+
   browser:
     name: Browser tests and example verification
     runs-on: ubuntu-latest

@@ -17,6 +17,49 @@ async function loadWorkflow() {
   return readFile(path.join(PROJECT, '.github', 'workflows', 'ci.yml'), 'utf8');
 }
 
+/**
+ * Slice one job out of the workflow text.
+ *
+ * Every job key sits at two-space indentation inside `jobs:`, so a job block runs
+ * from its own `  id:` line to the next key at that same depth. Trigger keys use
+ * the same indentation but live above `jobs:`, so they are never in range.
+ * Slicing by structure rather than by line number keeps these assertions
+ * independent of unrelated formatting above or below the job.
+ *
+ * @param {string} workflow whole workflow file
+ * @param {string} name job id, e.g. "unit"
+ */
+function jobBlock(workflow, name) {
+  const lines = workflow.split('\n');
+  const start = lines.findIndex((line) => line === `  ${name}:`);
+  assert.notStrictEqual(start, -1, `the workflow should define a "${name}" job`);
+
+  let end = lines.length;
+  for (let i = start + 1; i < lines.length; i += 1) {
+    if (/^ {2}[\w-]+:\s*$/.test(lines[i])) {
+      end = i;
+      break;
+    }
+  }
+
+  return lines.slice(start, end).join('\n');
+}
+
+/** The upload step of one job, so its contents can be checked as a unit. */
+function uploadStep(job) {
+  const marker = '- name: Upload verification reports on failure';
+  const at = job.indexOf(marker);
+  if (at === -1) return null;
+  const rest = job.slice(at).split('\n');
+  const out = [rest[0]];
+  for (const line of rest.slice(1)) {
+    // The step ends at the next step or at the end of the job block.
+    if (/^ {6}- /.test(line)) break;
+    out.push(line);
+  }
+  return out.join('\n');
+}
+
 test('the CI workflow runs the npm scripts that actually exist', async () => {
   const workflow = await loadWorkflow();
   const pkg = JSON.parse(await readFile(path.join(PROJECT, 'package.json'), 'utf8'));
@@ -95,4 +138,112 @@ test('the CI workflow covers Windows and the current Node line', async () => {
   // approval CLI could turn an unreviewed screenshot into an expected image.
   assert.doesNotMatch(workflow, /approve-baseline/, 'CI must never invoke the approval CLI');
   assert.doesNotMatch(workflow, /--confirm\b/, 'CI must never confirm an approval');
+});
+
+test('a failing Ubuntu unit run uploads its preserved diagnostics', async () => {
+  const workflow = await loadWorkflow();
+  const unit = jobBlock(workflow, 'unit');
+
+  const step = uploadStep(unit);
+  assert.ok(step, 'the unit job must upload diagnostics when it fails');
+
+  // Same mechanism as the other two jobs, not a second one.
+  assert.match(step, /uses:\s*actions\/upload-artifact@v4/, 'reuse upload-artifact@v4');
+  assert.match(step, /if:\s*failure\(\)/, 'the upload must only run on failure');
+  assert.match(step, /if-no-files-found:\s*warn/, 'an empty upload must stay visible');
+  assert.match(step, /retention-days:\s*7/, 'diagnostics are kept for seven days');
+
+  // tests/lib/scratch.js writes artifacts/ci-failure/<suite>/<run-id>/ on a red
+  // run and keeps tests/.tmp-test/ when preservation fails; reports/ covers the
+  // steps that write there before the suite runs. All three must be uploaded.
+  for (const required of ['reports/', 'artifacts/ci-failure/', 'tests/.tmp-test/']) {
+    assert.ok(step.includes(required), `the unit upload should include "${required}"`);
+  }
+
+  // The unit job is a matrix: a shared name would merge or collide across legs.
+  assert.match(
+    step,
+    /name:\s*verification-reports-unit-\$\{\{\s*matrix\.node\s*\}\}/,
+    'the unit artifact name must be unique per matrix leg',
+  );
+
+  // It has to follow the failing step, or a failed npm test would end the job
+  // before it could run.
+  assert.ok(
+    unit.indexOf('npm test') < unit.indexOf('- name: Upload verification reports on failure'),
+    'the upload must come after the unit test step',
+  );
+
+  // Exactly one upload in this job: the brief was one step, not two mechanisms.
+  assert.equal(
+    unit.match(/upload-artifact@/g)?.length,
+    1,
+    'the unit job should have exactly one artifact upload',
+  );
+});
+
+test('the existing browser and Windows upload steps are untouched', async () => {
+  const workflow = await loadWorkflow();
+
+  for (const [jobName, artifactName] of [
+    ['browser', 'verification-reports'],
+    ['windows', 'verification-reports-windows'],
+  ]) {
+    const step = uploadStep(jobBlock(workflow, jobName));
+    assert.ok(step, `the ${jobName} job must keep its failure upload`);
+    assert.match(step, new RegExp(`name:\\s*${artifactName}\\s*$`, 'm'), `${jobName} artifact name`);
+    assert.match(step, /if:\s*failure\(\)/);
+    assert.match(step, /if-no-files-found:\s*warn/);
+    assert.match(step, /retention-days:\s*7/);
+    for (const required of ['reports/', 'artifacts/ci-failure/', 'tests/.tmp-test/']) {
+      assert.ok(step.includes(required), `${jobName} upload should include "${required}"`);
+    }
+  }
+});
+
+test('the unit matrix and job count are unchanged', async () => {
+  const workflow = await loadWorkflow();
+  const unit = jobBlock(workflow, 'unit');
+
+  const matrix = unit.match(/node:\s*\[([^\]]*)\]/);
+  assert.ok(matrix, 'the unit job should declare its Node matrix');
+  const legs = matrix[1]
+    .split(',')
+    .map((leg) => leg.trim().replace(/^['"]|['"]$/g, ''))
+    .filter(Boolean);
+  assert.deepEqual(legs, ['20.11.0', '22.x', '24.x'], 'the unit matrix must stay exactly three legs');
+
+  // Only the `jobs:` section is inspected: the trigger keys (`push:`,
+  // `pull_request:`) share the two-space indentation.
+  const jobsSection = workflow.slice(workflow.search(/^jobs:\s*$/m));
+  const jobs = [...jobsSection.matchAll(/^ {2}([\w-]+):\s*$/gm)].map((m) => m[1]);
+  assert.deepEqual(
+    jobs,
+    ['unit', 'browser', 'windows'],
+    'the workflow must keep its three job definitions: unit (three matrix legs), browser and windows',
+  );
+});
+
+test('the controlled failure probe stays on the verification branch and the minimum Node leg', async () => {
+  const workflow = await loadWorkflow();
+  const unit = jobBlock(workflow, 'unit');
+
+  const flag = 'LUNIK_PHASE_38_4_PROBE';
+  assert.ok(unit.includes(flag), 'the unit job should arm the probe guard');
+  assert.ok(
+    unit.includes("github.ref == 'refs/heads/verification/phase-38.4-failure-artifact'"),
+    'the probe must be gated on the verification branch',
+  );
+  assert.ok(
+    unit.includes("matrix.node == '20.11.0'"),
+    'the probe must be gated on the Node 20.11.0 leg only',
+  );
+
+  // Arming it anywhere else would make another job fail on purpose.
+  for (const other of ['browser', 'windows']) {
+    assert.ok(
+      !jobBlock(workflow, other).includes(flag),
+      `the ${other} job must not arm the probe`,
+    );
+  }
 });
