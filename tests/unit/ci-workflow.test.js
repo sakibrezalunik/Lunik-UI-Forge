@@ -195,7 +195,7 @@ test('a failing Ubuntu unit run uploads its preserved diagnostics', async () => 
   );
 });
 
-test('the existing browser and Windows upload steps are untouched', async () => {
+test('the browser and Windows uploads keep their artifact contract', async () => {
   const workflow = await loadWorkflow();
 
   for (const [jobName, artifactName] of [
@@ -211,6 +211,14 @@ test('the existing browser and Windows upload steps are untouched', async () => 
     for (const required of ['reports/', 'artifacts/ci-failure/', 'tests/.tmp-test/']) {
       assert.ok(step.includes(required), `${jobName} upload should include "${required}"`);
     }
+    // Same hidden-path rule as the unit upload: a preserved file keeps its
+    // `tests/.tmp-test/` path inside the run directory, and upload-artifact@v4
+    // drops dot-prefixed segments unless this is enabled.
+    assert.match(
+      step,
+      /include-hidden-files:\s*true/,
+      `${jobName} must include the hidden tests/.tmp-test segment, or the diagnostics are dropped`,
+    );
   }
 });
 
@@ -235,6 +243,40 @@ test('the unit matrix and job count are unchanged', async () => {
     ['unit', 'browser', 'windows'],
     'the workflow must keep its three job definitions: unit (three matrix legs), browser and windows',
   );
+});
+
+test('all three failure uploads include hidden diagnostic files', async () => {
+  const workflow = await loadWorkflow();
+
+  // The dot-prefixed `tests/.tmp-test/` segment is where the marker and the
+  // preserved fixtures live. One job without this property uploads only
+  // SUMMARY.txt while still reporting success, so the three jobs must agree.
+  for (const jobName of ['unit', 'browser', 'windows']) {
+    const step = uploadStep(jobBlock(workflow, jobName));
+    assert.ok(step, `the ${jobName} job must keep its failure upload`);
+    assert.match(
+      step,
+      /include-hidden-files:\s*true/,
+      `the ${jobName} failure upload must include hidden files`,
+    );
+    for (const required of ['reports/', 'artifacts/ci-failure/', 'tests/.tmp-test/']) {
+      assert.ok(step.includes(required), `${jobName} upload should include "${required}"`);
+    }
+  }
+});
+
+test('workflow slicing tolerates a CRLF checkout', async () => {
+  const lf = await loadWorkflow();
+  // Windows runners check this repository out with CRLF; the helpers must be
+  // newline agnostic or every job lookup silently misses on the Windows leg.
+  const crlf = lf.replace(/\r?\n/g, '\r\n');
+
+  for (const jobName of ['unit', 'browser', 'windows']) {
+    const step = uploadStep(jobBlock(crlf, jobName));
+    assert.ok(step, `the ${jobName} job must be found in a CRLF checkout`);
+    assert.match(step, /include-hidden-files:\s*true/, `${jobName} hidden files under CRLF`);
+    assert.doesNotMatch(step, /\r/, 'the sliced step is normalised to LF');
+  }
 });
 
 test('the controlled failure probe stays on the verification branch and the minimum Node leg', async () => {
