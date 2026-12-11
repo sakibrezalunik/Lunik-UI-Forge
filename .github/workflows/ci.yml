@@ -48,6 +48,33 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm test
 
+      # A failing unit run writes its diagnostics exactly like the other suites:
+      # tests/lib/scratch.js copies the failing file's reports, fixtures and
+      # summary to `artifacts/ci-failure/unit/<run-id>/` and deletes the scratch on
+      # a green run. Without this step that directory is written on the runner and
+      # then thrown away with it, so a red unit leg produced no evidence at all.
+      # `tests/.tmp-test/` is the fallback for a run whose preservation could not
+      # complete, and `warn` keeps an empty upload visible in the log.
+      - name: Upload verification reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          # The unit job is a matrix, so the name carries the Node leg; artifacts
+          # from different legs must not collide.
+          name: verification-reports-unit-${{ matrix.node }}
+          path: |
+            reports/
+            artifacts/ci-failure/
+            tests/.tmp-test/
+          # Preserved files keep their project-relative path inside the run
+          # directory, and that path starts with the dot directory
+          # `tests/.tmp-test/`. upload-artifact@v4 skips dot-prefixed segments by
+          # default: the step reports success while shipping only SUMMARY.txt and
+          # silently dropping the diagnostic files themselves.
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7
+
   browser:
     name: Browser tests and example verification
     runs-on: ubuntu-latest
@@ -110,6 +137,7 @@ jobs:
             reports/
             artifacts/ci-failure/
             tests/.tmp-test/
+          include-hidden-files: true
           if-no-files-found: warn
           retention-days: 7
 
@@ -151,5 +179,6 @@ jobs:
             reports/
             artifacts/ci-failure/
             tests/.tmp-test/
+          include-hidden-files: true
           if-no-files-found: warn
           retention-days: 7
