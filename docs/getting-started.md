@@ -18,10 +18,24 @@ directly by `node`.
 
 ## Install
 
+Working from a clone of this repository:
+
 ```bash
 npm install
 npx playwright install chromium
 ```
+
+To use the published package in an existing project instead:
+
+```bash
+npm install --save-dev lunik-ui-forge
+npx playwright install chromium
+npx lunik-ui-forge --plan
+```
+
+The rest of this guide runs the tools from the repository checkout. After an
+install, use `npx lunik-ui-forge` (verify), `npx lunik-ui-approve` (baseline
+approval) and `npx lunik-ui-serve` (preview) in the same places.
 
 If you would rather not download a browser and already have Chrome or Edge
 installed, skip the second command and set this in `lunik.config.json`:

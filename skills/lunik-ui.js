@@ -13,7 +13,7 @@ export const SKILL_DIR = path.dirname(fileURLToPath(import.meta.url));
 
 export const skill = {
   name: 'lunik-ui',
-  version: '0.1.0',
+  version: '0.2.0',
   description:
     'Design, implement, and verify a user interface with browser-based evidence: ' +
     'design direction, design system, implementation guidance, automated audits, ' +

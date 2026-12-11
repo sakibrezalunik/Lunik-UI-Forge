@@ -16,7 +16,8 @@ const { flags, positional } = parseArgs(process.argv.slice(2));
 if (flagBool(flags, 'help')) {
   process.stdout.write(
     'Lunik UI Forge — static preview server\n\n' +
-      'Usage: node tools/serve.js [options]\n\n' +
+      'Usage: lunik-ui-serve [options]\n' +
+      '       node tools/serve.js [options]\n\n' +
       'Options:\n' +
       '  --root <path>   Project root (default: current directory)\n' +
       '  --port <number> Port to listen on (default: 4173)\n' +
@@ -32,7 +33,7 @@ if (unknown.length > 0 || positional.length > 0) {
       ...unknown.map((name) => `unknown option --${name}`),
       ...positional.map((value) => `unexpected argument ${value}`),
     ].join(', ')}.\n` +
-      'Usage: node tools/serve.js [--root <path>] [--port <number>]\n',
+      'Usage: lunik-ui-serve [--root <path>] [--port <number>]\n',
   );
   process.exit(2);
 }

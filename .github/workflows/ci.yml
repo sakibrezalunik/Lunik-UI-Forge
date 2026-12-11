@@ -48,6 +48,20 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm test
 
+      # The unit tests inspect the package metadata, but only an install proves
+      # npm links the declared bins and that npx resolves them. Run this on every
+      # supported Node leg, in a directory outside the repository checkout.
+      - name: Install the packed package in a clean consumer
+        run: |
+          npm pack --pack-destination "$RUNNER_TEMP"
+          mkdir -p "$RUNNER_TEMP/consumer"
+          cd "$RUNNER_TEMP/consumer"
+          npm init -y
+          npm install --no-audit --no-fund "$RUNNER_TEMP"/lunik-ui-forge-*.tgz
+          npx --no-install lunik-ui-forge --help
+          npx --no-install lunik-ui-approve --help
+          npx --no-install lunik-ui-serve --help
+
       # A failing unit run writes its diagnostics exactly like the other suites:
       # tests/lib/scratch.js copies the failing file's reports, fixtures and
       # summary to `artifacts/ci-failure/unit/<run-id>/` and deletes the scratch on

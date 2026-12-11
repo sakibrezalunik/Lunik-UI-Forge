@@ -168,6 +168,7 @@ test('a missing baseline fails the visual check with instructions', async () => 
 
   assert.equal(visual.status, 'fail');
   assert.match(visual.message, /No approved baseline/);
+  assert.match(visual.remediation, /npx lunik-ui-approve/);
   assert.match(visual.remediation, /approve-baseline\.js/);
   assert.equal(
     visual.evidence.expectedBaseline,

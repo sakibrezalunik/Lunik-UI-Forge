@@ -1,8 +1,17 @@
 {
   "name": "lunik-ui-forge",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": false,
   "type": "module",
+  "bin": {
+    "lunik-ui-forge": "tools/visual-verify.js",
+    "lunik-ui-approve": "tools/approve-baseline.js",
+    "lunik-ui-serve": "tools/serve.js"
+  },
+  "exports": {
+    "./skill": "./skills/lunik-ui.js",
+    "./package.json": "./package.json"
+  },
   "description": "AI-agent-oriented UI engineering toolkit: design direction, implementation guidance, browser-based verification, and a controlled improvement loop.",
   "license": "MIT",
   "repository": {
@@ -33,6 +42,7 @@
     "examples/",
     "lunik.config.json",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE",
     "THIRD-PARTY-NOTICES.md"
   ],

@@ -14,7 +14,12 @@ is required, and no plugin API is assumed.
 
 `skills/lunik-ui.js` is the machine-readable contract: name, version, file
 paths, commands, guarantees, prohibitions, stopping conditions. Import it rather
-than duplicating those strings in each adapter.
+than duplicating those strings in each adapter. The package exposes it as
+`lunik-ui-forge/skill`:
+
+```js
+import { skill, brief, loadInstructions } from 'lunik-ui-forge/skill';
+```
 
 ## Claude Code
 
@@ -35,7 +40,7 @@ requests targeting `main`:
 | --- | --- |
 | `unit` | `npm ci` then `npm test`, on Node 20.11.0 (the declared minimum), 22.x and 24.x, on `ubuntu-latest` |
 | `browser` | installs Playwright's Chromium with `--with-deps`, runs `npm run test:browser`, verifies both example applications with `tests/ci.config.json`, then re-runs `--plan` on the shipped default |
-| `windows` | `windows-latest`, Node 22.x: installs Chromium without `--with-deps`, runs `npm test` and `npm run test:browser`, and uploads `reports/` on failure |
+| `windows` | `windows-latest`, Node 22.x: installs Chromium without `--with-deps`, runs `npm test` and `npm run test:browser`, and uploads failure diagnostics from `reports/`, `artifacts/ci-failure/` and `tests/.tmp-test/` |
 
 The two configurations do different jobs:
 
@@ -62,8 +67,11 @@ Notes:
   reported `inconclusive`, not compared.
 - `--strict` turns warnings into failures. Use it only if you have reviewed
   every warning currently reported.
-- Upload `reports/` as an artifact when a run fails; the screenshots and diffs
-  are the useful part. The workflow does this with `if: failure()`.
+- Upload `reports/`, `artifacts/ci-failure/` and the `tests/.tmp-test/` fallback
+  when a run fails; the screenshots, diffs and preserved fixtures are the useful
+  part. The maintained workflow does this with `if: failure()`, keeps the files
+  for seven days, and enables `include-hidden-files` so dot-prefixed paths are
+  not silently dropped. An empty upload warns instead of passing silently.
 
 ## Verifying an app you are already running
 

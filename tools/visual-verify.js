@@ -58,7 +58,8 @@ const VALUE_FLAGS = ['config', 'root', 'page', 'viewport', 'report', 'out'];
 
 const HELP = `Lunik UI Forge — browser verification
 
-Usage: node tools/visual-verify.js [options]
+Usage: lunik-ui-forge [options]
+       node tools/visual-verify.js [options]
 
 Options:
   --config <path>     Config file (default: lunik.config.json)
@@ -309,7 +310,13 @@ function printPlan({ root, config, configPath, pages, viewports, toolVersion, fo
   // With a missing page file there is nothing to verify, so the plan stops here
   // instead of printing a command that would fail after launching a browser.
   if (missingPages.length === 0) {
-    lines.push('', 'Run the verification:', `  node tools/visual-verify.js${suffix}`, '');
+    lines.push(
+      '',
+      'Run the verification:',
+      `  npx lunik-ui-forge${suffix}            (installed package)`,
+      `  node tools/visual-verify.js${suffix}   (this checkout)`,
+      '',
+    );
 
     if (visualEnabled && baselinesPresent < pairs) {
       const [firstPage] = pages;
@@ -317,7 +324,9 @@ function printPlan({ root, config, configPath, pages, viewports, toolVersion, fo
       lines.push(
         'Then read the report and approve a baseline (the dry run writes nothing):',
         `  ${reportsRel}/latest.md`,
+        `  npx lunik-ui-approve${suffix} --page ${firstPage.id} --viewport ${firstViewport.name}`,
         `  node tools/approve-baseline.js${suffix} --page ${firstPage.id} --viewport ${firstViewport.name}`,
+        '  (use the installed command or the checkout command, not both)',
       );
     } else {
       lines.push('Then read the report:', `  ${reportsRel}/latest.md`);

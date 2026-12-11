@@ -51,6 +51,10 @@ export async function run({
   // diff image, and the approval has to name that run and that hash back. The
   // remediation therefore starts with the step a human performs first.
   const approvalCommand =
+    'npx lunik-ui-approve' +
+    configFlagFor(root, configPath) +
+    ` --page ${pageId} --viewport ${viewport.name}`;
+  const checkoutCommand =
     'node tools/approve-baseline.js' +
     configFlagFor(root, configPath) +
     ` --page ${pageId} --viewport ${viewport.name}`;
@@ -67,7 +71,8 @@ export async function run({
       },
       remediation:
         'Review the captured screenshot, then approve a baseline deliberately. ' +
-        `${approvalCommand} prints the candidate path, its SHA-256 and a diff image; ` +
+        `${approvalCommand} prints the candidate path, its SHA-256 and a diff image ` +
+        `(from a repository checkout, use ${checkoutCommand}); ` +
         `confirm exactly those bytes with: ${confirmCommand}. ` +
         'Baselines are never created automatically.',
     };

@@ -6,7 +6,9 @@
 
 **Browser-verified UI engineering for AI agents and developers.**
 
-`v0.1.0` · MIT · Node.js ≥ 20.11 · Chromium
+[![CI](https://github.com/sakibrezalunik/Lunik-UI-Forge/actions/workflows/ci.yml/badge.svg)](https://github.com/sakibrezalunik/Lunik-UI-Forge/actions/workflows/ci.yml)
+
+`v0.2.0` · MIT · Node.js ≥ 20.11 · Chromium
 
 Lunik UI Forge is a verification layer for interface work. It gives an AI agent
 or a developer a repeatable way to go past “the screenshot looks fine”: render
@@ -17,8 +19,8 @@ It is not a component library, a design generator, or a screenshot service. It i
 the part that decides whether a UI still behaves — and still looks — the way a
 human agreed it should.
 
-> **First release.** Version 0.1.0 is the first implementation of this toolkit.
-> No visual baselines are shipped. On a fresh checkout `npm run verify` reports
+> **v0.2.0.** The first npm-installable release of this toolkit. No visual
+> baselines are shipped. On a fresh checkout `npm run verify` reports
 > **96 passed and 6 failed**, and all six failures are the visual check waiting
 > for a human-approved baseline. That is the designed first run, not a broken
 > install. See [Baselines are a human decision](#baselines-are-a-human-decision).
@@ -253,22 +255,51 @@ More detail: [Architecture and decisions](docs/architecture.md).
 
 ## Install
 
-Node.js **20.11 or newer** is required. From the project root:
+Node.js **20.11 or newer** is required.
+
+### Use it in your project
 
 ```bash
+npm install --save-dev lunik-ui-forge
+npx playwright install chromium
+```
+
+Add a `lunik.config.json` at your project root (see
+[Configuration](docs/configuration.md)), then run the installed CLI from that
+directory:
+
+```bash
+npx lunik-ui-forge --plan
+npx lunik-ui-forge
+npx lunik-ui-approve --page <id> --viewport <name>
+npx lunik-ui-serve --port 4173
+```
+
+A global install exposes the same commands directly:
+
+```bash
+npm install -g lunik-ui-forge
+lunik-ui-forge --plan
+lunik-ui-approve --page <id> --viewport <name>
+lunik-ui-serve --port 4173
+```
+
+If Chrome or Edge is already installed, skip the Chromium download and set
+`{ "browser": { "channel": "chrome" } }` in `lunik.config.json`; `"msedge"`
+also works. If the browser cannot launch, verification exits `3` with the
+install command in the message; it never reports a pass without a browser.
+
+### Work on this repository
+
+```bash
+git clone https://github.com/sakibrezalunik/Lunik-UI-Forge.git
+cd Lunik-UI-Forge
 npm install
 npx playwright install chromium
 ```
 
-If you already have Chrome or Edge installed, you can skip the Chromium download
-and point the verifier at the installed browser in `lunik.config.json`:
-
-```json
-{ "browser": { "channel": "chrome" } }
-```
-
-`"msedge"` also works. If the browser cannot launch, verification exits `3` with
-the install command in the message; it never reports a pass without a browser.
+The npm scripts and direct `node tools/...` commands below use the bundled
+examples and configuration.
 
 ## Quick start
 
@@ -281,7 +312,8 @@ npm run serve
 `--plan` validates the configuration and writes nothing; it prints the effective
 pages, viewports, checks, output locations, and the next command. `npm run verify`
 audits both examples at three viewports, and `npm run serve` previews them at
-`http://127.0.0.1:4173`.
+`http://127.0.0.1:4173`. In your own project, use the `npx` commands from
+[Install](#install) instead.
 
 The first real verification exits `1` with **96 passed and 6 failed**. All six
 are `visual` checks reporting *“No approved baseline”* for the two examples at
@@ -340,6 +372,9 @@ Approval is one page and one viewport per invocation; there is no bulk mode.
 ### Verify
 
 ```bash
+npx lunik-ui-forge --plan
+npx lunik-ui-forge
+npx lunik-ui-forge --root ../my-app
 node tools/visual-verify.js --plan
 node tools/visual-verify.js
 node tools/visual-verify.js --page saas-dashboard --viewport mobile
@@ -364,6 +399,8 @@ omission.
 ### Approve and preview
 
 ```bash
+npx lunik-ui-approve --page saas-dashboard --viewport desktop
+npx lunik-ui-serve --port 4173
 node tools/approve-baseline.js --page saas-dashboard --viewport desktop
 node tools/approve-baseline.js --page saas-dashboard --viewport desktop --run "RUN_ID" --approve-hash "SHA256" --confirm
 node tools/serve.js --port 4173
@@ -584,8 +621,8 @@ npm run test:all
 it needs Chromium as well. `npm run test:browser` runs the integration suite in
 Chromium; `npm run test:all` runs both.
 
-At version 0.1.0 the suite is **220 unit tests and 156 browser tests (376
-total), all passing**. The browser suite includes fixtures that must fail, the
+The suite is **304 unit tests and 160 browser tests (464 total), all
+passing**. The browser suite includes fixtures that must fail, the
 example dashboards’ interaction coverage, the full baseline-approval safety
 model, one fixture per `targetSize` decision, focused fixtures for every
 accessibility check (a suppressed focus ring, a ring that only appears for the
@@ -615,9 +652,11 @@ fresh checkout can only report “no approved baseline”. Every other check sta
 enabled at its project severity, and no baseline is created or approved. A test
 fails if that configuration drifts from `lunik.config.json`.
 
-There is no status badge yet. A badge is only meaningful once the workflow has
-run on GitHub, so it is added after the first confirmed run rather than in
-advance.
+The workflow uploads diagnostics when a job fails. All three jobs keep
+`reports/`, `artifacts/ci-failure/` and the `tests/.tmp-test/` fallback, include
+hidden files so dot-prefixed evidence survives, and retain the artifact for
+seven days. An empty upload is reported as a warning rather than passing
+silently.
 
 ## Known limitations
 

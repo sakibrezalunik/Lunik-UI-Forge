@@ -62,7 +62,8 @@ import { EXIT } from './lib/severity.js';
 
 const HELP = `Lunik UI Forge — approve a visual baseline
 
-Usage: node tools/approve-baseline.js --page <id> --viewport <name> [options]
+Usage: lunik-ui-approve --page <id> --viewport <name> [options]
+       node tools/approve-baseline.js --page <id> --viewport <name> [options]
 
 Options:
   --page <id>              Page id from lunik.config.json (required)

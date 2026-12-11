@@ -87,14 +87,16 @@ test('serve --help prints usage instead of starting a server', () => {
   const result = run(['tools/serve.js', '--help']);
 
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.stdout, /Usage: node tools\/serve\.js/);
+  assert.match(result.stdout, /Usage: lunik-ui-serve/);
+  assert.match(result.stdout, /node tools\/serve\.js/);
 });
 
 test('--help still works and wins over an unknown option', () => {
   const result = run(['tools/visual-verify.js', '--help', '--bogus']);
 
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.stdout, /Usage: node tools\/visual-verify\.js/);
+  assert.match(result.stdout, /Usage: lunik-ui-forge/);
+  assert.match(result.stdout, /node tools\/visual-verify\.js/);
 });
 
 test('the printed approval command is copy-pasteable with a custom --config', async () => {
